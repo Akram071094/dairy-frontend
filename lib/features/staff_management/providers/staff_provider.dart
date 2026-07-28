@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'package:flutter/foundation.dart';
 import 'package:dairy_frontend/core/network/api_exceptions.dart';
 import 'package:dairy_frontend/features/staff_management/services/staff_service.dart';
@@ -11,14 +12,19 @@ class StaffProvider extends ChangeNotifier {
 
   List<StaffModel> _staffList = [];
   List<RoleModel> _roleList = [];
+  final Set<String> _userRoles = {};
   StaffModel? _selectedStaff;
+  String? _selectedUserId;
   bool _isLoading = false;
+  bool _userRolesLoading = false;
   String? _error;
 
   List<StaffModel> get staffList => _staffList;
   List<RoleModel> get roleList => _roleList;
+  Set<String> get userRoleIds => UnmodifiableSetView(_userRoles);
   StaffModel? get selectedStaff => _selectedStaff;
   bool get isLoading => _isLoading;
+  bool get userRolesLoading => _userRolesLoading;
   String? get error => _error;
 
   int get totalStaff => _staffList.length;
@@ -36,11 +42,11 @@ class StaffProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadStaff() async {
+  Future<void> loadStaff({String? organizationId}) async {
     _setLoading(true);
     _setError(null);
     try {
-      _staffList = await _staffService.getStaff();
+      _staffList = await _staffService.getStaff(organizationId: organizationId);
       _setLoading(false);
     } on ApiException catch (e) {
       _setError(e.message);
@@ -51,9 +57,9 @@ class StaffProvider extends ChangeNotifier {
     }
   }
 
-  Future<List<StaffModel>> searchStaff(String query) async {
+  Future<List<StaffModel>> searchStaff(String query, {String? organizationId}) async {
     try {
-      return await _staffService.getStaff(query: query);
+      return await _staffService.getStaff(query: query, organizationId: organizationId);
     } on ApiException catch (e) {
       _setError(e.message);
       return [];
@@ -62,11 +68,11 @@ class StaffProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> loadRoles() async {
+  Future<void> loadRoles({String? organizationId}) async {
     _setLoading(true);
     _setError(null);
     try {
-      _roleList = await _staffService.getRoles();
+      _roleList = await _staffService.getRoles(organizationId: organizationId);
       _setLoading(false);
     } on ApiException catch (e) {
       _setError(e.message);
@@ -79,10 +85,11 @@ class StaffProvider extends ChangeNotifier {
 
   Future<String?> inviteStaff({
     required String email,
-    String? firstName,
-    String? lastName,
+    required String firstName,
+    required String lastName,
+    required List<String> roleIds,
     String? phone,
-    String? roleId,
+    String? organizationId,
   }) async {
     _setError(null);
     try {
@@ -91,7 +98,8 @@ class StaffProvider extends ChangeNotifier {
         firstName: firstName,
         lastName: lastName,
         phone: phone,
-        roleId: roleId,
+        roleIds: roleIds,
+        organizationId: organizationId,
       );
       _staffList.insert(0, staff);
       notifyListeners();
@@ -105,10 +113,10 @@ class StaffProvider extends ChangeNotifier {
     }
   }
 
-  Future<String?> createRole(String name, String description) async {
+  Future<String?> createRole(String roleCode, String roleName, String description, {String? organizationId}) async {
     _setError(null);
     try {
-      final role = await _staffService.createRole(name, description);
+      final role = await _staffService.createRole(roleCode, roleName, description, organizationId: organizationId);
       _roleList.add(role);
       notifyListeners();
       return null;
@@ -140,6 +148,38 @@ class StaffProvider extends ChangeNotifier {
       return e.message;
     } catch (_) {
       return 'Unable to remove role';
+    }
+  }
+
+  Future<void> loadUserRoles(String userId) async {
+    _selectedUserId = userId;
+    _userRolesLoading = true;
+    notifyListeners();
+    try {
+      final roles = await _staffService.getUserRoles(userId);
+      _userRoles
+        ..clear()
+        ..addAll(roles.map((r) => r.id));
+      _userRolesLoading = false;
+      notifyListeners();
+    } on ApiException {
+      _userRolesLoading = false;
+      notifyListeners();
+    } catch (_) {
+      _userRolesLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> toggleUserRole(String userId, String roleId, bool assign) async {
+    if (assign) {
+      final err = await assignRole(userId, roleId);
+      if (err == null) _userRoles.add(roleId);
+      return err;
+    } else {
+      final err = await removeRole(userId, roleId);
+      if (err == null) _userRoles.remove(roleId);
+      return err;
     }
   }
 }

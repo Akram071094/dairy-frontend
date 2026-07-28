@@ -42,11 +42,21 @@ class AuthService {
     }
   }
 
+  Future<List<String>> getMyPermissions() async {
+    try {
+      final response = await _apiClient.get(ApiConstants.myPermissions);
+      final list = response.data as List;
+      return list.map((e) => e['business_code'].toString()).toList();
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
   Future<Map<String, dynamic>> refreshToken(String token) async {
     try {
       final response = await _apiClient.post(
         ApiConstants.refresh,
-        data: {'refresh_token': token},
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
       return response.data as Map<String, dynamic>;
     } on DioException catch (e) {

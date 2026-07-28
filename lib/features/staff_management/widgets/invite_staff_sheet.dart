@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:dairy_frontend/core/theme/app_colors.dart';
 import 'package:dairy_frontend/core/theme/app_dimensions.dart';
 import 'package:dairy_frontend/core/theme/app_typography.dart';
+import 'package:dairy_frontend/features/auth/providers/auth_provider.dart';
 import 'package:dairy_frontend/features/staff_management/providers/staff_provider.dart';
 
 class InviteStaffSheet extends StatefulWidget {
@@ -17,7 +18,8 @@ class _InviteStaffSheetState extends State<InviteStaffSheet> {
   final _emailCtl = TextEditingController();
   final _firstNameCtl = TextEditingController();
   final _lastNameCtl = TextEditingController();
-  String? _selectedRoleId;
+  final _phoneCtl = TextEditingController();
+  List<String> _selectedRoleIds = [];
   bool _submitting = false;
   bool _rolesLoading = true;
 
@@ -32,12 +34,14 @@ class _InviteStaffSheetState extends State<InviteStaffSheet> {
     _emailCtl.dispose();
     _firstNameCtl.dispose();
     _lastNameCtl.dispose();
+    _phoneCtl.dispose();
     super.dispose();
   }
 
   Future<void> _loadRoles() async {
     setState(() => _rolesLoading = true);
-    await context.read<StaffProvider>().loadRoles();
+    final orgId = context.read<AuthProvider>().organizationId;
+    await context.read<StaffProvider>().loadRoles(organizationId: orgId);
     if (mounted) setState(() => _rolesLoading = false);
   }
 
@@ -100,9 +104,10 @@ class _InviteStaffSheetState extends State<InviteStaffSheet> {
                   child: TextFormField(
                     controller: _firstNameCtl,
                     decoration: const InputDecoration(
-                      labelText: 'First Name',
+                      labelText: 'First Name *',
                       prefixIcon: Icon(Icons.person_outline, size: 20),
                     ),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'First name is required' : null,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -110,12 +115,22 @@ class _InviteStaffSheetState extends State<InviteStaffSheet> {
                   child: TextFormField(
                     controller: _lastNameCtl,
                     decoration: const InputDecoration(
-                      labelText: 'Last Name',
+                      labelText: 'Last Name *',
                       prefixIcon: Icon(Icons.person_outline, size: 20),
                     ),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Last name is required' : null,
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _phoneCtl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Phone (optional)',
+                prefixIcon: Icon(Icons.phone_outlined, size: 20),
+              ),
             ),
             const SizedBox(height: 16),
             if (_rolesLoading)
@@ -152,9 +167,15 @@ class _InviteStaffSheetState extends State<InviteStaffSheet> {
                     spacing: 8,
                     runSpacing: 8,
                     children: provider.roleList.map((role) {
-                      final selected = _selectedRoleId == role.id;
+                      final selected = _selectedRoleIds.contains(role.id);
                       return GestureDetector(
-                        onTap: () => setState(() => _selectedRoleId = selected ? null : role.id),
+                        onTap: () => setState(() {
+                          if (selected) {
+                            _selectedRoleIds.remove(role.id);
+                          } else {
+                            _selectedRoleIds.add(role.id);
+                          }
+                        }),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                           decoration: BoxDecoration(
@@ -165,7 +186,7 @@ class _InviteStaffSheetState extends State<InviteStaffSheet> {
                             ),
                           ),
                           child: Text(
-                            role.name,
+                            role.displayLabel,
                             style: AppTypography.bodySmall.copyWith(
                               color: selected ? AppColors.textOnPrimary : AppColors.text,
                               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
@@ -206,11 +227,22 @@ class _InviteStaffSheetState extends State<InviteStaffSheet> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _submitting = true);
     final provider = context.read<StaffProvider>();
+    if (_selectedRoleIds.isEmpty) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select at least one role'), backgroundColor: Colors.red),
+      );
+      return;
+    }
+    final orgId = context.read<AuthProvider>().organizationId;
     final error = await provider.inviteStaff(
       email: _emailCtl.text.trim(),
       firstName: _firstNameCtl.text.trim(),
       lastName: _lastNameCtl.text.trim(),
-      roleId: _selectedRoleId,
+      phone: _phoneCtl.text.trim().isEmpty ? null : _phoneCtl.text.trim(),
+      roleIds: _selectedRoleIds,
+      organizationId: orgId,
     );
     if (!mounted) return;
     setState(() => _submitting = false);

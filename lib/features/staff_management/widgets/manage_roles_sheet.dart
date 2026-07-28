@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:dairy_frontend/core/theme/app_colors.dart';
 import 'package:dairy_frontend/core/theme/app_dimensions.dart';
 import 'package:dairy_frontend/core/theme/app_typography.dart';
+import 'package:dairy_frontend/features/auth/providers/auth_provider.dart';
 import 'package:dairy_frontend/features/staff_management/providers/staff_provider.dart';
 import 'package:dairy_frontend/features/staff_management/models/role_model.dart';
 
@@ -24,20 +25,9 @@ class _ManageRolesSheetState extends State<ManageRolesSheet> {
 
   Future<void> _load() async {
     setState(() => _initialLoading = true);
-    await context.read<StaffProvider>().loadRoles();
+    final orgId = context.read<AuthProvider>().organizationId;
+    await context.read<StaffProvider>().loadRoles(organizationId: orgId);
     if (mounted) setState(() => _initialLoading = false);
-  }
-
-  void _showCreateRoleSheet() {
-    Navigator.pop(context);
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => const _CreateRoleSheet(),
-    );
   }
 
   @override
@@ -64,25 +54,6 @@ class _ManageRolesSheetState extends State<ManageRolesSheet> {
               Icon(Icons.admin_panel_settings_rounded, color: AppColors.primary, size: 24),
               const SizedBox(width: 8),
               Text('Manage Roles', style: AppTypography.h3),
-              const Spacer(),
-              GestureDetector(
-                onTap: _showCreateRoleSheet,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: AppDimensions.radiusSm,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.add, size: 16, color: AppColors.textOnPrimary),
-                      const SizedBox(width: 4),
-                      Text('New Role', style: AppTypography.caption.copyWith(color: AppColors.textOnPrimary)),
-                    ],
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -102,13 +73,8 @@ class _ManageRolesSheetState extends State<ManageRolesSheet> {
                     Icon(Icons.admin_panel_settings_outlined, size: 48,
                         color: AppColors.textSecondary.withValues(alpha: 0.5)),
                     const SizedBox(height: 12),
-                    Text('No roles yet', style: AppTypography.body.copyWith(color: AppColors.textSecondary)),
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: _showCreateRoleSheet,
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Create your first role'),
-                    ),
+                    Text('No system roles configured',
+                        style: AppTypography.body.copyWith(color: AppColors.textSecondary)),
                   ],
                 ),
               ),
@@ -169,141 +135,22 @@ class _RoleCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text('${role.userCount}', style: AppTypography.h4),
-              Text('users', style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-            ],
-          ),
+          if (role.isSystem)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: AppColors.primaryLight,
+                borderRadius: AppDimensions.radiusSm,
+              ),
+              child: Text(
+                'System',
+                style: AppTypography.caption.copyWith(color: AppColors.primary, fontSize: 10),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-class _CreateRoleSheet extends StatefulWidget {
-  const _CreateRoleSheet();
 
-  @override
-  State<_CreateRoleSheet> createState() => _CreateRoleSheetState();
-}
-
-class _CreateRoleSheetState extends State<_CreateRoleSheet> {
-  final _formKey = GlobalKey<FormState>();
-  final _nameCtl = TextEditingController();
-  final _descCtl = TextEditingController();
-  bool _submitting = false;
-
-  @override
-  void dispose() {
-    _nameCtl.dispose();
-    _descCtl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 24,
-        right: 24,
-        top: 24,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40, height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Icon(Icons.add_moderator_rounded, color: AppColors.primary, size: 24),
-                const SizedBox(width: 8),
-                Text('Create Role', style: AppTypography.h3),
-              ],
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _nameCtl,
-              decoration: const InputDecoration(
-                labelText: 'Role Name *',
-                prefixIcon: Icon(Icons.badge_outlined, size: 20),
-              ),
-              validator: (v) => v == null || v.trim().isEmpty ? 'Role name is required' : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _descCtl,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Description',
-                alignLabelWithHint: true,
-                prefixIcon: Padding(
-                  padding: EdgeInsets.only(bottom: 48),
-                  child: Icon(Icons.description_outlined, size: 20),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _submitting ? null : _submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.textOnPrimary,
-                  shape: RoundedRectangleBorder(borderRadius: AppDimensions.radiusMd),
-                ),
-                child: _submitting
-                    ? const SizedBox(
-                        width: 20, height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Text('Create Role'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() => _submitting = true);
-    final provider = context.read<StaffProvider>();
-    final error = await provider.createRole(
-      _nameCtl.text.trim(),
-      _descCtl.text.trim(),
-    );
-    if (!mounted) return;
-    setState(() => _submitting = false);
-    if (error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error), backgroundColor: Colors.red.shade700),
-      );
-    } else {
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Role created!'),
-          backgroundColor: Color(0xFF0E7C66),
-        ),
-      );
-    }
-  }
-}

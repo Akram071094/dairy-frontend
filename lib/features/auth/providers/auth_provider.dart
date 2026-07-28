@@ -15,6 +15,8 @@ class AuthProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
   String? _organizationId;
+  String? _businessCode;
+  bool _hasActiveOrg = false;
 
   AuthProvider({
     required AuthService authService,
@@ -27,7 +29,11 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
   String? get organizationId => _organizationId;
+  String? get businessCode => _businessCode;
   bool get isAuthenticated => _accessToken != null && _currentUser != null;
+
+  /// True if the logged-in user has a fully active (onboarded) organisation.
+  bool get hasActiveOrg => _hasActiveOrg;
 
   void _setLoading(bool value) {
     _isLoading = value;
@@ -47,6 +53,8 @@ class AuthProvider extends ChangeNotifier {
       await _storeTokens(response.accessToken, response.refreshToken);
       _accessToken = response.accessToken;
       _currentUser = response.user;
+      await _storeOrgInfo(response.organization);
+      await _fetchPermissions();
       _setLoading(false);
     } on ApiException catch (e) {
       _setError(e.message);
@@ -65,13 +73,8 @@ class AuthProvider extends ChangeNotifier {
       await _storeTokens(response.accessToken, response.refreshToken);
       _accessToken = response.accessToken;
       _currentUser = response.user;
-      if (response.organization != null) {
-        _organizationId = response.organization!.id;
-        await _storage.write(
-          key: AppConstants.currentOrgIdKey,
-          value: _organizationId,
-        );
-      }
+      await _storeOrgInfo(response.organization);
+      await _fetchPermissions();
       _setLoading(false);
     } on ApiException catch (e) {
       _setError(e.message);
@@ -97,6 +100,9 @@ class AuthProvider extends ChangeNotifier {
       final user = await _authService.getMe();
       _currentUser = user;
       _organizationId = await _storage.read(key: AppConstants.currentOrgIdKey);
+      _businessCode = await _storage.read(key: AppConstants.businessCodeKey);
+      _hasActiveOrg = _businessCode != null && _businessCode!.isNotEmpty;
+      await _fetchPermissions();
       _setLoading(false);
     } on DioException catch (_) {
       await _clearAuth();
@@ -107,6 +113,23 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       await _clearAuth();
       _setLoading(false);
+    }
+  }
+
+  final List<String> _permissions = [];
+  List<String> get permissions => _permissions;
+  
+  bool hasPermission(String permission) {
+    return _permissions.contains(permission);
+  }
+
+  Future<void> _fetchPermissions() async {
+    try {
+      final perms = await _authService.getMyPermissions();
+      _permissions.clear();
+      _permissions.addAll(perms);
+    } catch (e) {
+      _permissions.clear();
     }
   }
 
@@ -137,6 +160,50 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshToken() async {
+    final currentRefresh = await _storage.read(key: AppConstants.refreshTokenKey);
+    if (currentRefresh == null || currentRefresh.isEmpty) return;
+
+    try {
+      final response = await _authService.refreshToken(currentRefresh);
+      if (response['access_token'] != null) {
+        _accessToken = response['access_token'];
+        await _storage.write(key: AppConstants.accessTokenKey, value: _accessToken);
+        if (response['refresh_token'] != null && response['refresh_token'].isNotEmpty) {
+          await _storage.write(key: AppConstants.refreshTokenKey, value: response['refresh_token']);
+        }
+      }
+    } catch (e) {
+      // If refresh fails, we don't necessarily log them out instantly unless it's a 401, 
+      // but typical pattern is silently failing or letting checkAuth handle it next time.
+    }
+  }
+
+  /// Called by OnboardingProvider after org creation / activation so auth
+  /// layer stays in sync without requiring a full re-login.
+  Future<void> updateOrgCredentials({
+    required String orgId,
+    required String businessCode,
+    bool isActive = false,
+  }) async {
+    _organizationId = orgId;
+    _businessCode = businessCode;
+    _hasActiveOrg = isActive;
+    await _storage.write(key: AppConstants.currentOrgIdKey, value: orgId);
+    await _storage.write(key: AppConstants.businessCodeKey, value: businessCode);
+    notifyListeners();
+  }
+
+  Future<void> _storeOrgInfo(OrganizationBrief? org) async {
+    if (org != null) {
+      _organizationId = org.id;
+      _businessCode = org.businessCode;
+      _hasActiveOrg = org.status == 'active';
+      await _storage.write(key: AppConstants.currentOrgIdKey, value: org.id);
+      await _storage.write(key: AppConstants.businessCodeKey, value: org.businessCode);
+    }
+  }
+
   Future<void> _storeTokens(String accessToken, String refreshToken) async {
     await _storage.write(key: AppConstants.accessTokenKey, value: accessToken);
     await _storage.write(key: AppConstants.refreshTokenKey, value: refreshToken);
@@ -146,9 +213,12 @@ class AuthProvider extends ChangeNotifier {
     await _storage.delete(key: AppConstants.accessTokenKey);
     await _storage.delete(key: AppConstants.refreshTokenKey);
     await _storage.delete(key: AppConstants.currentOrgIdKey);
+    await _storage.delete(key: AppConstants.businessCodeKey);
     _accessToken = null;
     _currentUser = null;
     _organizationId = null;
+    _businessCode = null;
+    _hasActiveOrg = false;
     _error = null;
     notifyListeners();
   }

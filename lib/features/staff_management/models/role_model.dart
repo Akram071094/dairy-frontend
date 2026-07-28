@@ -2,36 +2,48 @@ import 'package:uuid/uuid.dart';
 
 class RoleModel {
   final String id;
-  final String name;
+  final String roleCode;
+  final String roleName;
   final String description;
-  final int userCount;
-  final int permissionCount;
+  final bool isSystem;
+  final String status;
   final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   RoleModel({
     required this.id,
-    required this.name,
+    this.roleCode = '',
+    required this.roleName,
     this.description = '',
-    this.userCount = 0,
-    this.permissionCount = 0,
+    this.isSystem = false,
+    this.status = 'active',
     this.createdAt,
+    this.updatedAt,
   });
+
+  String get name => roleName;
+  String get displayLabel => roleName.isNotEmpty ? roleName : roleCode;
 
   factory RoleModel.fromJson(Map<String, dynamic> json) {
     return RoleModel(
       id: json['id']?.toString() ?? const Uuid().v4(),
-      name: json['name'] ?? '',
+      roleCode: json['role_code'] ?? json['business_code'] ?? '',
+      roleName: json['role_name'] ?? json['name'] ?? '',
       description: json['description'] ?? '',
-      userCount: json['user_count'] ?? 0,
-      permissionCount: json['permission_count'] ?? 0,
+      isSystem: json['is_system'] ?? false,
+      status: json['status'] ?? 'active',
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'] as String)
+          : null,
+      updatedAt: json['updated_at'] != null
+          ? DateTime.parse(json['updated_at'] as String)
           : null,
     );
   }
 
   Map<String, dynamic> toJson() => {
-    'name': name,
+    'role_code': roleCode,
+    'role_name': roleName,
     'description': description,
   };
 }

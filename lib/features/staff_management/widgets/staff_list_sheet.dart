@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:dairy_frontend/core/theme/app_colors.dart';
 import 'package:dairy_frontend/core/theme/app_typography.dart';
+import 'package:dairy_frontend/features/auth/providers/auth_provider.dart';
 import 'package:dairy_frontend/features/staff_management/providers/staff_provider.dart';
 import 'package:dairy_frontend/features/staff_management/models/staff_model.dart';
+import 'package:dairy_frontend/features/staff_management/widgets/staff_role_sheet.dart';
 
 class StaffListSheet extends StatefulWidget {
   const StaffListSheet({super.key});
@@ -31,7 +33,8 @@ class _StaffListSheetState extends State<StaffListSheet> {
 
   Future<void> _load() async {
     setState(() => _initialLoading = true);
-    await context.read<StaffProvider>().loadStaff();
+    final orgId = context.read<AuthProvider>().organizationId;
+    await context.read<StaffProvider>().loadStaff(organizationId: orgId);
     if (mounted) setState(() => _initialLoading = false);
   }
 
@@ -172,6 +175,17 @@ class _StaffListTile extends StatelessWidget {
 
   const _StaffListTile({required this.staff});
 
+  void _openRoleSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => StaffRoleSheet(staff: staff),
+    );
+  }
+
   Color _statusColor(String status) {
     switch (status) {
       case 'active': return AppColors.success;
@@ -194,42 +208,44 @@ class _StaffListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: AppColors.primaryLight,
-            child: Text(
-              staff.initials,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
+    return GestureDetector(
+      onTap: () => _openRoleSheet(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 20,
+              backgroundColor: AppColors.primaryLight,
+              child: Text(
+                staff.initials,
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  staff.fullName.isNotEmpty ? staff.fullName : staff.email,
-                  style: AppTypography.body.copyWith(fontWeight: FontWeight.w500),
-                ),
-                if (staff.fullName.isNotEmpty)
-                  Text(staff.email, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
-              ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    staff.fullName.isNotEmpty ? staff.fullName : staff.email,
+                    style: AppTypography.body.copyWith(fontWeight: FontWeight.w500),
+                  ),
+                  if (staff.fullName.isNotEmpty)
+                    Text(staff.email, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+                ],
+              ),
             ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: _statusColor(staff.status).withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: _statusColor(staff.status).withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
               _statusLabel(staff.status),
               style: AppTypography.caption.copyWith(
                 color: _statusColor(staff.status),
@@ -238,6 +254,7 @@ class _StaffListTile extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

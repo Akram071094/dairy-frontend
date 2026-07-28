@@ -13,21 +13,24 @@ class StaffService {
 
   Future<StaffModel> inviteStaff({
     required String email,
-    String? firstName,
-    String? lastName,
+    required String firstName,
+    required String lastName,
+    required List<String> roleIds,
     String? phone,
-    String? roleId,
+    String? organizationId,
   }) async {
     try {
+      final data = <String, dynamic>{
+        'email': email,
+        'first_name': firstName,
+        'last_name': lastName,
+        'role_ids': roleIds,
+        if (phone != null && phone.isNotEmpty) 'phone': phone,
+        if (organizationId != null) 'organization_id': organizationId,
+      };
       final response = await _apiClient.post(
         ApiConstants.users,
-        data: {
-          'email': email,
-          if (firstName != null && firstName.isNotEmpty) 'first_name': firstName,
-          if (lastName != null && lastName.isNotEmpty) 'last_name': lastName,
-          if (phone != null && phone.isNotEmpty) 'phone': phone,
-          if (roleId != null) 'role_id': roleId,
-        },
+        data: data,
       );
       return StaffModel.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -35,11 +38,12 @@ class StaffService {
     }
   }
 
-  Future<List<StaffModel>> getStaff({String? query, String? status}) async {
+  Future<List<StaffModel>> getStaff({String? query, String? status, String? organizationId}) async {
     try {
       final params = <String, dynamic>{};
-      if (query != null && query.isNotEmpty) params['q'] = query;
+      if (query != null && query.isNotEmpty) params['search'] = query;
       if (status != null) params['status'] = status;
+      if (organizationId != null) params['organization_id'] = organizationId;
       final response = await _apiClient.get(
         ApiConstants.users,
         queryParameters: params.isNotEmpty ? params : null,
@@ -93,9 +97,10 @@ class StaffService {
     }
   }
 
-  Future<List<RoleModel>> getRoles() async {
+  Future<List<RoleModel>> getRoles({String? organizationId}) async {
     try {
-      final response = await _apiClient.get(ApiConstants.roles);
+      final params = organizationId != null ? <String, dynamic>{'organization_id': organizationId} : null;
+      final response = await _apiClient.get(ApiConstants.roles, queryParameters: params);
       final data = response.data;
       if (data is List) {
         return data.map((e) => RoleModel.fromJson(e as Map<String, dynamic>)).toList();
@@ -120,11 +125,17 @@ class StaffService {
     }
   }
 
-  Future<RoleModel> createRole(String name, String description) async {
+  Future<RoleModel> createRole(String roleCode, String roleName, String description, {String? organizationId}) async {
     try {
+      final data = <String, dynamic>{
+        'role_code': roleCode,
+        'role_name': roleName,
+        'description': description,
+      };
+      if (organizationId != null) data['organization_id'] = organizationId;
       final response = await _apiClient.post(
         ApiConstants.roles,
-        data: {'name': name, 'description': description},
+        data: data,
       );
       return RoleModel.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -146,6 +157,21 @@ class StaffService {
   Future<void> removeRole(String userId, String roleId) async {
     try {
       await _apiClient.delete(ApiConstants.userRole(userId, roleId));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<List<RoleModel>> getUserRoles(String userId) async {
+    try {
+      final response = await _apiClient.get(ApiConstants.resolveRoles(userId));
+      final data = response.data;
+      if (data is Map && data['roles'] is List) {
+        return (data['roles'] as List)
+            .map((e) => RoleModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+      }
+      return [];
     } on DioException catch (e) {
       throw _handleError(e);
     }

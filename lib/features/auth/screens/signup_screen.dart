@@ -40,9 +40,11 @@ class _SignupScreenState extends State<SignupScreen> {
   Future<void> _handleSignup() async {
     if (!_formKey.currentState!.validate()) return;
     final authProvider = context.read<AuthProvider>();
+    final email = _emailController.text.trim();
+
     await authProvider.signup(
       SignupRequest(
-        email: _emailController.text.trim(),
+        email: email,
         password: _passwordController.text,
         firstName: _firstNameController.text.trim(),
         lastName: _lastNameController.text.trim(),
@@ -51,6 +53,13 @@ class _SignupScreenState extends State<SignupScreen> {
     if (!mounted) return;
     if (authProvider.isAuthenticated) {
       context.go('/action-center/business-setup');
+    } else if (authProvider.error?.toLowerCase().contains('already registered') == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Account already exists. Redirecting to sign in...'),
+        ),
+      );
+      context.go('${AppRouter.login}?email=${Uri.encodeComponent(email)}');
     }
   }
 

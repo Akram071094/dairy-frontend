@@ -23,6 +23,19 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   final _orgCodeController = TextEditingController();
   bool _obscurePassword = true;
+  bool _emailPrefilled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_emailPrefilled) {
+      final email = GoRouterState.of(context).uri.queryParameters['email'];
+      if (email != null && email.isNotEmpty) {
+        _emailController.text = Uri.decodeComponent(email);
+        _emailPrefilled = true;
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -44,8 +57,32 @@ class _LoginScreenState extends State<LoginScreen> {
     );
     if (!mounted) return;
     if (authProvider.isAuthenticated) {
-      context.go(AppRouter.actionCenter);
+      // Route to main app if org is active; otherwise send to onboarding.
+      if (authProvider.hasActiveOrg) {
+        context.go(AppRouter.dashView);
+      } else {
+        context.go(AppRouter.actionCenter);
+      }
     }
+  }
+
+  void _showForgotPassword() {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Forgot Password'),
+        content: const Text(
+          'Password reset is not yet available in this version.\n\n'
+          'Please contact your administrator to reset your password.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -90,6 +127,23 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
+                  controller: _orgCodeController,
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    labelText: 'Organization Code',
+                    hintText: 'Enter your org code (e.g. DAIRY001)',
+                    prefixIcon: Icon(Icons.business_outlined),
+                  ),
+                  validator: (v) {
+                    if (v != null && v.trim().isNotEmpty && v.trim().length < 3) {
+                      return 'Organization code must be at least 3 characters';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
                   textInputAction: TextInputAction.done,
@@ -111,28 +165,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   validator: Validators.password,
                   onFieldSubmitted: (_) => _handleLogin(),
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _orgCodeController,
-                  textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    labelText: 'Organization Code',
-                    hintText: 'Enter your organization code',
-                    prefixIcon: Icon(Icons.business_outlined),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Organization code is required';
-                    }
-                    return null;
-                  },
-                  onFieldSubmitted: (_) => _handleLogin(),
-                ),
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {},
+                    onPressed: _showForgotPassword,
                     child: Text(
                       'Forgot password?',
                       style: AppTypography.link,
