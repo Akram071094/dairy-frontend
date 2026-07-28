@@ -3,6 +3,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/constants/ui_constants.dart';
+import '../../widgets/display/pulsing_loader.dart';
 
 class SecondaryButton extends StatelessWidget {
   final String label;
@@ -27,7 +28,7 @@ class SecondaryButton extends StatelessWidget {
         onPressed: isLoading ? null : onTap,
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.primary,
-          disabledForegroundColor: AppColors.textSecondary.withOpacity(0.6),
+          disabledForegroundColor: AppColors.textSecondary.withValues(alpha: 0.6),
           shape: RoundedRectangleBorder(
             borderRadius: AppDimensions.radiusMd,
             side: BorderSide(color: AppColors.border, width: 1.5),
@@ -35,7 +36,7 @@ class SecondaryButton extends StatelessWidget {
           padding: AppDimensions.buttonPadding,
         ),
         child: isLoading
-            ? const _PulsingLoader()
+            ? const PulsingLoader(color: AppColors.primary)
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -44,56 +45,6 @@ class SecondaryButton extends StatelessWidget {
                   Text(label, style: AppTypography.button),
                 ],
               ),
-      ),
-    );
-  }
-}
-
-class _PulsingLoader extends StatefulWidget {
-  const _PulsingLoader();
-
-  @override
-  State<_PulsingLoader> createState() => _PulsingLoaderState();
-}
-
-class _PulsingLoaderState extends State<_PulsingLoader>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _pulse;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    )..repeat(reverse: true);
-    _pulse = Tween<double>(begin: 0.8, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _pulse,
-      builder: (context, child) => Opacity(
-        opacity: _pulse.value,
-        child: child,
-      ),
-      child: const SizedBox(
-        width: 24,
-        height: 24,
-        child: CircularProgressIndicator(
-          strokeWidth: 2.5,
-          color: AppColors.primary,
-        ),
       ),
     );
   }

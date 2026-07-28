@@ -10,6 +10,7 @@ import 'features/onboarding/providers/onboarding_provider.dart';
 import 'features/dashboard/providers/dashboard_provider.dart';
 import 'features/staff_management/providers/staff_provider.dart';
 import 'features/staff_management/services/staff_service.dart';
+import 'features/products/providers/product_provider.dart';
 import 'core/constants/app_constants.dart';
 
 void main() async {
@@ -27,7 +28,7 @@ void main() async {
           ),
         ),
         ChangeNotifierProvider(
-          create: (_) => OnboardingProvider(apiClient),
+          create: (_) => OnboardingProvider(apiClient, storage: storage),
         ),
         ChangeNotifierProvider(
           create: (_) => DashboardProvider(apiClient: apiClient),
@@ -36,6 +37,9 @@ void main() async {
           create: (_) => StaffProvider(
             staffService: StaffService(apiClient: apiClient),
           ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ProductProvider(apiClient: apiClient),
         ),
       ],
       child: const DairyApp(),

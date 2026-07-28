@@ -74,7 +74,7 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
           ? null : _websiteController.text.trim(),
     );
     await provider.saveProfile(orgId, request);
-    if (mounted) context.pop();
+    if (mounted) context.go('/action-center/branding');
   }
 
   Future<void> _onSkip() async {

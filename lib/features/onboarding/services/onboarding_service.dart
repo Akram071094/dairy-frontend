@@ -16,6 +16,17 @@ class OnboardingService {
     return OrganizationModel.fromJson(response.data);
   }
 
+  Future<OrganizationModel> updateOrganization(
+    String orgId,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await _apiClient.patch(
+      ApiConstants.organization(orgId),
+      data: data,
+    );
+    return OrganizationModel.fromJson(response.data);
+  }
+
   Future<OrganizationModel> getOrganization(String orgId) async {
     final response = await _apiClient.get(
       ApiConstants.organization(orgId),
@@ -34,6 +45,17 @@ class OnboardingService {
     return BusinessProfileModel.fromJson(response.data);
   }
 
+  Future<BusinessProfileModel> updateBusinessProfile(
+    String orgId,
+    BusinessProfileRequest request,
+  ) async {
+    final response = await _apiClient.patch(
+      ApiConstants.orgProfile(orgId),
+      data: request.toJson(),
+    );
+    return BusinessProfileModel.fromJson(response.data);
+  }
+
   Future<BrandingModel> createBranding(
     String orgId,
     BrandingRequest request,
@@ -45,11 +67,33 @@ class OnboardingService {
     return BrandingModel.fromJson(response.data);
   }
 
+  Future<BrandingModel> updateBranding(
+    String orgId,
+    BrandingRequest request,
+  ) async {
+    final response = await _apiClient.patch(
+      ApiConstants.orgBranding(orgId),
+      data: request.toJson(),
+    );
+    return BrandingModel.fromJson(response.data);
+  }
+
   Future<PreferencesModel> createPreferences(
     String orgId,
     PreferencesRequest request,
   ) async {
     final response = await _apiClient.post(
+      ApiConstants.orgPreferences(orgId),
+      data: request.toJson(),
+    );
+    return PreferencesModel.fromJson(response.data);
+  }
+
+  Future<PreferencesModel> updatePreferences(
+    String orgId,
+    PreferencesRequest request,
+  ) async {
+    final response = await _apiClient.patch(
       ApiConstants.orgPreferences(orgId),
       data: request.toJson(),
     );

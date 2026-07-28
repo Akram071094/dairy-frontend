@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dairy_frontend/core/theme/app_colors.dart';
 import 'package:dairy_frontend/features/dashboard/screens/dashboard_screen.dart';
 import 'package:dairy_frontend/features/retailers/screens/retailers_list_screen.dart';
-import 'package:dairy_frontend/features/products/screens/products_list_screen.dart';
+import 'package:dairy_frontend/features/products/screens/sku_list_screen.dart';
 import 'package:dairy_frontend/features/inventory/screens/inventory_screen.dart';
 import 'package:dairy_frontend/features/collections/screens/collections_screen.dart';
 
@@ -19,7 +19,7 @@ class _AppShellState extends State<AppShell> {
   final List<Widget> _screens = const [
     DashboardScreen(),
     RetailersListScreen(),
-    ProductsListScreen(),
+    SKUListScreen(),
     InventoryScreen(),
     CollectionsScreen(),
   ];
@@ -48,8 +48,8 @@ class _AppShellState extends State<AppShell> {
             label: 'Retailers',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.receipt_long_rounded),
-            label: 'Orders',
+            icon: Icon(Icons.widgets_rounded),
+            label: 'Products',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.inventory_2_rounded),

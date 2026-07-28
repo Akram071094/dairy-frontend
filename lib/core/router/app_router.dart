@@ -11,7 +11,15 @@ import '../../features/onboarding/screens/branding_screen.dart';
 import '../../features/onboarding/screens/preferences_screen.dart';
 import '../../features/onboarding/screens/review_screen.dart';
 import '../../features/onboarding/screens/onboarding_complete_screen.dart';
+import '../../features/onboarding/screens/module_screen.dart';
 import '../../features/chat/screens/mia_chat_screen.dart';
+import '../../features/products/screens/product_dashboard_screen.dart';
+import '../../features/retailers/screens/retailers_list_screen.dart';
+import '../../features/dashboard/screens/dashboard_screen.dart';
+import '../../features/staff_management/screens/staff_screen.dart';
+
+import '../../features/dashboard/screens/zheng_dashboard_screen.dart';
+import '../../features/dashboard/screens/mia_module_overview_screen.dart';
 
 class AppRouter {
   AppRouter._();
@@ -29,6 +37,10 @@ class AppRouter {
   static const String onboardingComplete = '/complete';
   static const String dashboard = '/app';
   static const String miaChat = '/mia';
+  static const String products = '/products';
+  static const String retailers = '/retailers';
+  static const String dashView = '/dashboard';
+  static const String staff = '/staff';
 
   static final GoRouter router = GoRouter(
     initialLocation: splash,
@@ -67,8 +79,27 @@ class AppRouter {
           ),
         ],
       ),
-      GoRoute(path: dashboard, builder: (_, __) => const MiaChatScreen()),
+      GoRoute(path: dashboard, builder: (_, __) => const ZhengDashboardScreen()),
       GoRoute(path: miaChat, builder: (_, __) => const MiaChatScreen()),
+      GoRoute(path: products, builder: (_, __) => const ProductDashboardScreen()),
+      GoRoute(path: retailers, builder: (_, __) => const RetailersListScreen()),
+      GoRoute(path: dashView, builder: (_, __) => const ZhengDashboardScreen()),
+      GoRoute(path: staff, builder: (_, __) => const StaffScreen()),
+      GoRoute(
+        path: '/overview/:module',
+        builder: (_, state) {
+          final module = state.pathParameters['module'] ?? '';
+          return MiaModuleOverviewScreen(moduleName: Uri.decodeComponent(module));
+        },
+      ),
+      GoRoute(
+        path: '/module/:name/:sub',
+        builder: (_, state) {
+          final name = state.pathParameters['name'] ?? '';
+          final sub = state.pathParameters['sub'] ?? '';
+          return ModuleScreen(moduleName: Uri.decodeComponent(name), subModuleName: Uri.decodeComponent(sub));
+        },
+      ),
     ],
     errorBuilder: (_, __) => const Scaffold(
       body: Center(child: Text('Page not found')),

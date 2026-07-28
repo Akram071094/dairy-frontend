@@ -5,6 +5,11 @@ import 'package:dairy_frontend/core/theme/app_colors.dart';
 import 'package:dairy_frontend/core/theme/app_dimensions.dart';
 import 'package:dairy_frontend/core/theme/app_typography.dart';
 import 'package:dairy_frontend/features/auth/providers/auth_provider.dart';
+import 'package:dairy_frontend/features/chat/models/chat_message.dart';
+import 'package:dairy_frontend/features/chat/models/products_flow.dart';
+import 'package:dairy_frontend/features/chat/models/staff_flow.dart';
+import 'package:dairy_frontend/features/products/providers/product_provider.dart';
+import 'package:dairy_frontend/features/staff_management/providers/staff_provider.dart';
 import 'package:dairy_frontend/shared/widgets/display/ai_assistant_avatar.dart';
 
 class MiaChatScreen extends StatefulWidget {
@@ -17,62 +22,19 @@ class MiaChatScreen extends StatefulWidget {
 class _MiaChatScreenState extends State<MiaChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  final List<_ChatMessage> _messages = [];
+  final List<ChatMessage> _messages = [];
 
-  final List<_FeatureStub> _features = const [
-    _FeatureStub(
-      title: 'Retailers',
-      description: 'Add and manage your retailer network, credit limits & contacts.',
-      icon: Icons.storefront_rounded,
-      gradient: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-    ),
-    _FeatureStub(
-      title: 'Inventory',
-      description: 'Track products, stock and batches in real time.',
-      icon: Icons.inventory_2_rounded,
-      gradient: [Color(0xFF0D9488), Color(0xFF0F766E)],
-    ),
-    _FeatureStub(
-      title: 'Planning & Delivery',
-      description: 'Plan routes and schedule deliveries to retailers.',
-      icon: Icons.local_shipping_rounded,
-      gradient: [Color(0xFF7C3AED), Color(0xFF6D28D9)],
-    ),
-    _FeatureStub(
-      title: 'Collections',
-      description: 'Record payments and follow up on outstanding dues.',
-      icon: Icons.payments_rounded,
-      gradient: [Color(0xFFDB2777), Color(0xFFBE185D)],
-    ),
-  ];
-
-  final List<String> _suggestions = const [
-    'Add a retailer',
-    'Check my inventory',
-    'Plan today\'s deliveries',
-    'Record a collection',
-    'How can you help me?',
-  ];
+  final StaffConversationFlow _staffFlow = StaffConversationFlow();
+  final ProductsConversationFlow _productsFlow = ProductsConversationFlow();
+  String? _activeFlowId;
+  bool _isProcessing = false;
 
   @override
   void initState() {
     super.initState();
-    final userName = context.read<AuthProvider>().currentUser?.firstName;
-    _messages.add(
-      _ChatMessage(
-        isUser: false,
-        text: userName != null && userName.isNotEmpty
-            ? 'Hi $userName! I\'m ${AppConstants.aiAssistantName}, your AI assistant for ${AppConstants.appName}.'
-            : 'Hi! I\'m ${AppConstants.aiAssistantName}, your AI assistant for ${AppConstants.appName}.',
-      ),
-    );
-    _messages.add(
-      _ChatMessage(
-        isUser: false,
-        text:
-            'Everything you need runs right here through me. Tap a feature below or just ask — I\'ll take care of it. Most modules are launching soon, so tell me what you\'d like to do and I\'ll set it up for you.',
-      ),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showWelcome();
+    });
   }
 
   @override
@@ -82,46 +44,244 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
     super.dispose();
   }
 
+  void _showWelcome() {
+    final userName = context.read<AuthProvider>().currentUser?.firstName;
+    setState(() {
+      _messages.add(ChatMessage.text(
+        userName != null && userName.isNotEmpty
+            ? 'Hi $userName! I\'m ${AppConstants.aiAssistantName}, your AI assistant for ${AppConstants.appName}.'
+            : 'Hi! I\'m ${AppConstants.aiAssistantName}, your AI assistant for ${AppConstants.appName}.',
+      ));
+      _messages.add(ChatMessage.text(
+        'Everything runs through me. Tap a feature below to get started — I\'ll guide you through each step.',
+      ));
+      _messages.add(_buildFeatureChoices());
+    });
+    _scrollToBottom();
+  }
+
+  ChatMessage _buildFeatureChoices() {
+    return ChatMessage.actionChoices(
+      text: 'What would you like to do?',
+      choices: [
+        const ActionChoice(
+          id: 'staff',
+          label: 'Staff Management',
+          subtitle: 'Invite team members, manage roles & permissions',
+          icon: Icons.people_rounded,
+          color: Color(0xFF2563EB),
+        ),
+        const ActionChoice(
+          id: 'products',
+          label: 'Products',
+          subtitle: 'Manage product families, SKUs & pricing',
+          icon: Icons.inventory_2_rounded,
+          color: Color(0xFF0D9488),
+        ),
+        const ActionChoice(
+          id: 'retailers',
+          label: 'Retailers',
+          subtitle: 'Add and manage retailer network',
+          icon: Icons.storefront_rounded,
+          color: Color(0xFF7C3AED),
+        ),
+        const ActionChoice(
+          id: 'delivery',
+          label: 'Planning & Delivery',
+          subtitle: 'Plan routes and schedule deliveries',
+          icon: Icons.local_shipping_rounded,
+          color: Color(0xFFDB2777),
+        ),
+      ],
+    );
+  }
+
+  void _onActionTapped(String actionId) {
+    if (_isProcessing) return;
+
+    if (actionId == 'staff') {
+      _activeFlowId = 'staff';
+      final orgId = context.read<AuthProvider>().organizationId;
+      _staffFlow.reset(organizationId: orgId);
+      final msg = _staffFlow.getInitialMessage();
+      _addMessage(msg);
+      _scrollToBottom();
+      return;
+    }
+
+    if (actionId == 'products') {
+      _activeFlowId = 'products';
+      _productsFlow.reset();
+      final msg = _productsFlow.getInitialMessage();
+      _addMessage(msg);
+      _scrollToBottom();
+      return;
+    }
+
+    if (actionId == 'retailers' || actionId == 'delivery') {
+      _addMessage(ChatMessage.text(
+        '$actionId is launching soon! I\'ll let you know when it\'s ready.',
+      ));
+      _scrollToBottom();
+      return;
+    }
+
+    if (_activeFlowId == 'staff') {
+      _handleStaffAction(actionId);
+    } else if (_activeFlowId == 'products') {
+      _handleProductsAction(actionId);
+    }
+  }
+
+  void _handleStaffAction(String actionId) {
+    final msg = _staffFlow.handleActionTap(actionId);
+    if (msg != null) {
+      _addMessage(msg);
+    }
+    if (_staffFlow.currentStep == StaffFlowStep.inviteRole) {
+      _executeStaffAction();
+    } else if (_staffFlow.currentStep == StaffFlowStep.viewList ||
+        _staffFlow.currentStep == StaffFlowStep.manageRoles) {
+      _executeStaffAction();
+    } else if (_staffFlow.currentStep == StaffFlowStep.done) {
+      _executeStaffAction();
+    }
+    _scrollToBottom();
+  }
+
+  Future<void> _executeStaffAction() async {
+    final provider = context.read<StaffProvider>();
+    setState(() => _isProcessing = true);
+    try {
+      final msg = await _staffFlow.executeAction(provider);
+      if (msg != null && mounted) {
+        _replaceLastMessage(msg);
+        _scrollToBottom();
+      }
+    } catch (e) {
+      if (mounted) {
+        _replaceLastMessage(ChatMessage.text('Something went wrong: $e'));
+      }
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
   void _sendMessage(String text) {
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty || _isProcessing) return;
+
     setState(() {
-      _messages.add(_ChatMessage(isUser: true, text: trimmed));
+      _messages.add(ChatMessage.text(trimmed, isUser: true));
     });
     _messageController.clear();
     _scrollToBottom();
-    _simulateMiaReply(trimmed);
+
+    if (_activeFlowId == 'staff') {
+      _handleStaffTextInput(trimmed);
+    } else if (_activeFlowId == 'products') {
+      _handleProductsTextInput(trimmed);
+    } else {
+      _handleGenericInput(trimmed);
+    }
   }
 
-  void _simulateMiaReply(String userMessage) {
-    final reply = _buildReply(userMessage);
-    Future.delayed(const Duration(milliseconds: 600), () {
-      if (!mounted) return;
-      setState(() {
-        _messages.add(_ChatMessage(isUser: false, text: reply));
-      });
+  void _handleStaffTextInput(String text) {
+    final msg = _staffFlow.handleTextInput(text);
+    if (msg != null) {
+      _addMessage(msg);
       _scrollToBottom();
-    });
+    }
+
+    final step = _staffFlow.currentStep;
+    if (step == StaffFlowStep.inviteRole) {
+      _executeStaffAction();
+    } else if (step == StaffFlowStep.done) {
+      _executeStaffAction();
+    }
   }
 
-  String _buildReply(String message) {
-    final lower = message.toLowerCase();
-    if (lower.contains('retailer')) {
-      return 'Great — I can add a new retailer and set their credit limit. The Retailers module is launching soon, but tell me the name and location and I\'ll prepare the record for you. 🚀';
+  void _handleProductsAction(String actionId) {
+    final msg = _productsFlow.handleActionTap(actionId);
+    if (msg != null) {
+      _addMessage(msg);
     }
-    if (lower.contains('inventory') || lower.contains('stock')) {
-      return 'Inventory tracking is launching soon! Once it\'s live I\'ll show you real-time stock and low-stock alerts right here. What product should we keep an eye on?';
+    final step = _productsFlow.currentStep;
+    if (step == ProductsFlowStep.createFamilyCategory ||
+        step == ProductsFlowStep.createSKUFamily ||
+        step == ProductsFlowStep.createSKUUnit ||
+        step == ProductsFlowStep.createSKUPackage) {
+      _executeProductsAction();
+    } else if (step == ProductsFlowStep.done) {
+      _executeProductsAction();
     }
-    if (lower.contains('deliver') || lower.contains('route') || lower.contains('plan')) {
-      return 'Planning & Delivery is launching soon. When it\'s ready I\'ll build optimized routes and dispatch schedules for you — just say the word and I\'ll queue it up.';
+    _scrollToBottom();
+  }
+
+  Future<void> _executeProductsAction() async {
+    final provider = context.read<ProductProvider>();
+    setState(() => _isProcessing = true);
+    try {
+      final msg = await _productsFlow.executeAction(provider);
+      if (msg != null && mounted) {
+        _replaceLastMessage(msg);
+        _scrollToBottom();
+      }
+    } catch (e) {
+      if (mounted) {
+        _replaceLastMessage(ChatMessage.text('Something went wrong: $e'));
+      }
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
     }
-    if (lower.contains('collect') || lower.contains('payment') || lower.contains('due')) {
-      return 'Collections is launching soon. I\'ll help you log payments and chase outstanding dues the moment it\'s live. Want me to note a pending collection?';
+  }
+
+  void _handleProductsTextInput(String text) {
+    final msg = _productsFlow.handleTextInput(text);
+    if (msg != null) {
+      _addMessage(msg);
+      _scrollToBottom();
     }
-    if (lower.contains('help') || lower.contains('what can') || lower.contains('how')) {
-      return 'I can help you with Retailers, Inventory, Planning & Delivery and Collections — all managed through this chat. These modules are launching soon, so for now just tell me what you need and I\'ll get it ready. 💡';
+
+    final step = _productsFlow.currentStep;
+    if (step == ProductsFlowStep.createFamilyCategory) {
+      _executeProductsAction();
+    } else if (step == ProductsFlowStep.createSKUUnit) {
+      _executeProductsAction();
+    } else if (step == ProductsFlowStep.done) {
+      _executeProductsAction();
     }
-    return 'Got it! I\'ve noted that. Most features are launching soon, but I\'ll handle the work for you right here — tell me a bit more and I\'ll take care of it. ✨';
+  }
+
+  void _handleGenericInput(String text) {
+    final lower = text.toLowerCase();
+    if (lower.contains('staff') || lower.contains('team') || lower.contains('invite') ||
+        lower.contains('employee') || lower.contains('hire')) {
+      _onActionTapped('staff');
+      return;
+    }
+    if (lower.contains('product') || lower.contains('sku') || lower.contains('pricing') ||
+        lower.contains('family')) {
+      _onActionTapped('products');
+      return;
+    }
+    _addMessage(ChatMessage.text(
+      'I can help with Staff Management, Products, Retailers, and more. Tap a feature above to get started!',
+    ));
+    _scrollToBottom();
+  }
+
+  void _addMessage(ChatMessage msg) {
+    setState(() => _messages.add(msg));
+  }
+
+  void _replaceLastMessage(ChatMessage msg) {
+    setState(() {
+      if (_messages.isNotEmpty) {
+        _messages.removeLast();
+      }
+      _messages.add(msg);
+    });
   }
 
   void _scrollToBottom() {
@@ -145,16 +305,13 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
           children: [
             _buildHeader(),
             Expanded(
-              child: ListView(
+              child: ListView.builder(
                 controller: _scrollController,
                 padding: const EdgeInsets.all(16),
-                children: [
-                  ..._messages.map((m) => _ChatBubble(message: m)),
-                  const SizedBox(height: 16),
-                  _buildFeatureStubs(),
-                  const SizedBox(height: 12),
-                  _buildSuggestions(),
-                ],
+                itemCount: _messages.length,
+                itemBuilder: (context, index) {
+                  return _buildMessageWidget(_messages[index]);
+                },
               ),
             ),
             _buildInputBar(),
@@ -162,6 +319,49 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildMessageWidget(ChatMessage message) {
+    switch (message.type) {
+      case MessageType.text:
+        return _ChatBubble(message: message);
+      case MessageType.actionChoices:
+        return _ActionChoicesWidget(
+          message: message,
+          onTap: _onActionTapped,
+        );
+      case MessageType.formField:
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _ChatBubble(message: ChatMessage.text(message.formField!.prompt)),
+              if (message.formField!.options != null) ...[
+                const SizedBox(height: 8),
+                _OptionChips(
+                  options: message.formField!.options!,
+                  onSelected: (value) => _sendMessage(value),
+                ),
+              ],
+              if (message.formField!.hintText != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 40, top: 4),
+                  child: Text(
+                    message.formField!.isOptional
+                        ? '${message.formField!.hintText} (optional)'
+                        : message.formField!.hintText!,
+                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                  ),
+                ),
+            ],
+          ),
+        );
+      case MessageType.loading:
+        return _LoadingBubble(text: message.text ?? '');
+      case MessageType.result:
+        return _ResultCard(result: message.result!);
+    }
   }
 
   Widget _buildHeader() {
@@ -211,69 +411,16 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
     );
   }
 
-  Widget _buildFeatureStubs() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('What I can do', style: AppTypography.h3),
-        const SizedBox(height: 12),
-        ..._features.map((f) => _FeatureStubCard(stub: f)),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFF59E0B), Color(0xFFDB2777)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: AppDimensions.radiusLg,
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.rocket_launch_rounded, color: Colors.white),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Launching soon — these modules are being prepared. For now, just chat with me and I\'ll handle the rest!',
-                  style: AppTypography.body.copyWith(color: Colors.white),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSuggestions() {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: _suggestions
-          .map(
-            (s) => InkWell(
-              onTap: () => _sendMessage(s),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: AppDimensions.radiusFull,
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
-                ),
-                child: Text(
-                  s,
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.primary),
-                ),
-              ),
-            ),
-          )
-          .toList(),
-    );
-  }
-
   Widget _buildInputBar() {
+    final formField = _messages.isNotEmpty
+        ? _messages.lastWhere(
+            (m) => m.type == MessageType.formField,
+            orElse: () => ChatMessage.text(''),
+          )
+        : null;
+    final hint = formField?.formField?.hintText ?? 'Ask ${AppConstants.aiAssistantName} anything…';
+
+    final activeFlow = _activeFlowId;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
       decoration: BoxDecoration(
@@ -288,6 +435,31 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
       ),
       child: Row(
         children: [
+          if (activeFlow != null)
+            GestureDetector(
+              onTap: () {
+                setState(() {
+                  _activeFlowId = null;
+                  _staffFlow.reset();
+                  _productsFlow.reset();
+                  _messages.add(_buildFeatureChoices());
+                });
+                _scrollToBottom();
+              },
+              child: Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceDim,
+                  borderRadius: AppDimensions.radiusMd,
+                ),
+                child: const Icon(
+                  Icons.arrow_back_rounded,
+                  size: 20,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
           Expanded(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -299,8 +471,8 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
               child: TextField(
                 controller: _messageController,
                 onSubmitted: _sendMessage,
-                decoration: const InputDecoration(
-                  hintText: 'Ask ${'Mia'} anything…',
+                decoration: InputDecoration(
+                  hintText: hint,
                   border: InputBorder.none,
                 ),
                 maxLines: null,
@@ -318,8 +490,13 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
               shape: BoxShape.circle,
             ),
             child: IconButton(
-              icon: const Icon(Icons.send_rounded, color: Colors.white),
-              onPressed: () => _sendMessage(_messageController.text),
+              icon: Icon(
+                _isProcessing ? Icons.hourglass_top_rounded : Icons.send_rounded,
+                color: Colors.white,
+              ),
+              onPressed: _isProcessing
+                  ? null
+                  : () => _sendMessage(_messageController.text),
             ),
           ),
         ],
@@ -328,15 +505,8 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
   }
 }
 
-class _ChatMessage {
-  final bool isUser;
-  final String text;
-
-  const _ChatMessage({required this.isUser, required this.text});
-}
-
 class _ChatBubble extends StatelessWidget {
-  final _ChatMessage message;
+  final ChatMessage message;
 
   const _ChatBubble({required this.message});
 
@@ -345,8 +515,7 @@ class _ChatBubble extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
-        mainAxisAlignment:
-            message.isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment: message.isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!message.isUser) ...[
@@ -375,7 +544,7 @@ class _ChatBubble extends StatelessWidget {
                 ],
               ),
               child: Text(
-                message.text,
+                message.text ?? '',
                 style: AppTypography.bodySmall.copyWith(
                   color: message.isUser ? Colors.white : AppColors.text,
                 ),
@@ -388,83 +557,306 @@ class _ChatBubble extends StatelessWidget {
   }
 }
 
-class _FeatureStub {
-  final String title;
-  final String description;
-  final IconData icon;
-  final List<Color> gradient;
+class _ActionChoicesWidget extends StatelessWidget {
+  final ChatMessage message;
+  final void Function(String actionId) onTap;
 
-  const _FeatureStub({
-    required this.title,
-    required this.description,
-    required this.icon,
-    required this.gradient,
+  const _ActionChoicesWidget({
+    required this.message,
+    required this.onTap,
   });
-}
-
-class _FeatureStubCard extends StatelessWidget {
-  final _FeatureStub stub;
-
-  const _FeatureStubCard({required this.stub});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: AppDimensions.cardPadding,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppDimensions.radiusLg,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: stub.gradient,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: AppDimensions.radiusMd,
-            ),
-            child: Icon(stub.icon, color: Colors.white, size: 28),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
+          if (message.text != null && message.text!.isNotEmpty) ...[
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(stub.title, style: AppTypography.h4),
-                const SizedBox(height: 4),
-                Text(
-                  stub.description,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
+                const AiAssistantAvatar(size: 32, mood: AiMood.smiling),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: AppDimensions.radiusLg.copyWith(
+                        bottomLeft: const Radius.circular(4),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.05),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      message.text!,
+                      style: AppTypography.bodySmall.copyWith(color: AppColors.text),
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.warningLight,
-              borderRadius: AppDimensions.radiusFull,
+            const SizedBox(height: 12),
+          ],
+          ...message.actionChoices!.map((choice) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _ActionCard(choice: choice, onTap: () => onTap(choice.id)),
+          )),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActionCard extends StatelessWidget {
+  final ActionChoice choice;
+  final VoidCallback onTap;
+
+  const _ActionCard({required this.choice, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppDimensions.radiusLg,
+      child: Container(
+        padding: AppDimensions.cardPadding,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: AppDimensions.radiusLg,
+          border: Border.all(color: AppColors.border.withValues(alpha: 0.5)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-            child: Text(
-              'Soon',
-              style: AppTypography.caption.copyWith(
-                color: AppColors.warning,
-                fontWeight: FontWeight.w600,
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: choice.color.withValues(alpha: 0.12),
+                borderRadius: AppDimensions.radiusMd,
+              ),
+              child: Icon(choice.icon, color: choice.color, size: 24),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(choice.label, style: AppTypography.h4),
+                  const SizedBox(height: 2),
+                  Text(
+                    choice.subtitle,
+                    style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OptionChips extends StatelessWidget {
+  final List<String> options;
+  final void Function(String) onSelected;
+
+  const _OptionChips({required this.options, required this.onSelected});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 40, bottom: 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: options
+            .map((opt) => ActionChip(
+                  label: Text(opt),
+                  onPressed: () => onSelected(opt),
+                  backgroundColor: AppColors.primaryLight,
+                  side: BorderSide(color: AppColors.primary.withValues(alpha: 0.25)),
+                  labelStyle: AppTypography.bodySmall.copyWith(color: AppColors.primary),
+                ))
+            .toList(),
+      ),
+    );
+  }
+}
+
+class _LoadingBubble extends StatefulWidget {
+  final String text;
+
+  const _LoadingBubble({required this.text});
+
+  @override
+  State<_LoadingBubble> createState() => _LoadingBubbleState();
+}
+
+class _LoadingBubbleState extends State<_LoadingBubble>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const AiAssistantAvatar(size: 32, mood: AiMood.thinking),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: AppDimensions.radiusLg.copyWith(
+                  bottomLeft: const Radius.circular(4),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, child) {
+                      return SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          valueColor: AlwaysStoppedAnimation(
+                            AppColors.primary.withValues(alpha: 0.3 + _controller.value * 0.7),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 12),
+                  Flexible(
+                    child: Text(
+                      widget.text,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResultCard extends StatelessWidget {
+  final ResultData result;
+
+  const _ResultCard({required this.result});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = result.isSuccess ? const Color(0xFF0D9488) : const Color(0xFFDC2626);
+    final bgColor = result.isSuccess
+        ? const Color(0xFF0D9488).withValues(alpha: 0.08)
+        : const Color(0xFFDC2626).withValues(alpha: 0.08);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const AiAssistantAvatar(size: 32, mood: AiMood.smiling),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: AppDimensions.radiusLg.copyWith(
+                  bottomLeft: const Radius.circular(4),
+                ),
+                border: Border.all(color: color.withValues(alpha: 0.2)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        result.isSuccess
+                            ? Icons.check_circle_rounded
+                            : Icons.error_rounded,
+                        color: color,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          result.title,
+                          style: AppTypography.h4.copyWith(color: color),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    result.message,
+                    style: AppTypography.bodySmall.copyWith(color: AppColors.text),
+                  ),
+                  if (result.details != null && result.details!.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    ...result.details!.map((d) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('  ·  ', style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary)),
+                          Expanded(
+                            child: Text(
+                              d,
+                              style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )),
+                  ],
+                ],
               ),
             ),
           ),

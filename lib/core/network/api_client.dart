@@ -41,8 +41,9 @@ class ApiClient {
     String path, {
     dynamic data,
     Map<String, dynamic>? queryParameters,
+    Options? options,
   }) {
-    return _dio.post<T>(path, data: data, queryParameters: queryParameters);
+    return _dio.post<T>(path, data: data, queryParameters: queryParameters, options: options);
   }
 
   Future<Response<T>> patch<T>(

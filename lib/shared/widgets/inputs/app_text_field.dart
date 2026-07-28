@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimensions.dart';
 import '../../../core/theme/app_typography.dart';
+import 'input_decoration.dart';
 
 class AppTextField extends StatelessWidget {
   final String label;
@@ -41,13 +42,6 @@ class AppTextField extends StatelessWidget {
     this.enabled = true,
   });
 
-  InputBorder _border(Color color) {
-    return OutlineInputBorder(
-      borderRadius: AppDimensions.radiusMd,
-      borderSide: BorderSide(color: color),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -74,7 +68,7 @@ class AppTextField extends StatelessWidget {
               color: AppColors.textSecondary,
             ),
             hintStyle: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary.withOpacity(0.7),
+              color: AppColors.textSecondary.withValues(alpha: 0.7),
             ),
             prefixIcon: prefixIcon != null
                 ? Padding(
@@ -91,16 +85,16 @@ class AppTextField extends StatelessWidget {
             filled: true,
             fillColor: enabled ? AppColors.surface : AppColors.surfaceDim,
             contentPadding: AppDimensions.fieldPadding,
-            border: _border(AppColors.border),
-            enabledBorder: _border(AppColors.border),
-            focusedBorder: _border(AppColors.borderFocus).copyWith(
+            border: inputBorder(AppColors.border),
+            enabledBorder: inputBorder(AppColors.border),
+            focusedBorder: inputBorder(AppColors.borderFocus).copyWith(
               borderSide: const BorderSide(color: AppColors.borderFocus, width: 2),
             ),
-            errorBorder: _border(AppColors.borderError),
-            focusedErrorBorder: _border(AppColors.borderError).copyWith(
+            errorBorder: inputBorder(AppColors.borderError),
+            focusedErrorBorder: inputBorder(AppColors.borderError).copyWith(
               borderSide: const BorderSide(color: AppColors.borderError, width: 2),
             ),
-            disabledBorder: _border(AppColors.border.withOpacity(0.5)),
+            disabledBorder: inputBorder(AppColors.border.withValues(alpha: 0.5)),
             errorStyle: AppTypography.caption.copyWith(color: AppColors.error),
           ),
         ),

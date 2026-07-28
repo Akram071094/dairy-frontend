@@ -125,7 +125,7 @@ class SupplyConfiguration {
   final String organizationId;
   final String retailerId;
   final SupplyModel supplyModel;
-  final bool isActive;
+  final String status;
   final DateTime? effectiveFrom;
   final DateTime? effectiveTo;
   final String? notes;
@@ -136,7 +136,7 @@ class SupplyConfiguration {
     required this.organizationId,
     required this.retailerId,
     this.supplyModel = SupplyModel.standingOrder,
-    this.isActive = true,
+    this.status = 'active',
     this.effectiveFrom,
     this.effectiveTo,
     this.notes,
@@ -151,7 +151,7 @@ class SupplyConfiguration {
       supplyModel: json['supply_model'] != null
           ? SupplyModelExtension.fromString(json['supply_model'])
           : SupplyModel.standingOrder,
-      isActive: json['is_active'] ?? true,
+      status: json['status'] ?? 'active',
       effectiveFrom: json['effective_from'] != null
           ? DateTime.parse(json['effective_from'])
           : null,
@@ -168,7 +168,7 @@ class SupplyConfiguration {
     'organization_id': organizationId,
     'retailer_id': retailerId,
     'supply_model': supplyModel.value,
-    'is_active': isActive,
+    'status': status,
     if (effectiveFrom != null) 'effective_from': effectiveFrom!.toIso8601String(),
     if (effectiveTo != null) 'effective_to': effectiveTo!.toIso8601String(),
     if (notes != null) 'notes': notes,
@@ -452,7 +452,7 @@ class SupplyConfigCreateRequest {
   String organizationId;
   String retailerId;
   String supplyModel;
-  bool isActive;
+  String status;
   DateTime? effectiveFrom;
   DateTime? effectiveTo;
   String? notes;
@@ -461,7 +461,7 @@ class SupplyConfigCreateRequest {
     required this.organizationId,
     required this.retailerId,
     this.supplyModel = 'standing_order',
-    this.isActive = true,
+    this.status = 'active',
     this.effectiveFrom,
     this.effectiveTo,
     this.notes,
@@ -471,7 +471,7 @@ class SupplyConfigCreateRequest {
     'organization_id': organizationId,
     'retailer_id': retailerId,
     'supply_model': supplyModel,
-    'is_active': isActive,
+    'status': status,
     if (effectiveFrom != null) 'effective_from': effectiveFrom!.toIso8601String(),
     if (effectiveTo != null) 'effective_to': effectiveTo!.toIso8601String(),
     if (notes != null) 'notes': notes,

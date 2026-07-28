@@ -53,7 +53,7 @@ class _BrandingScreenState extends State<BrandingScreen> {
       secondaryColor: '#${_secondaryColor.value.toRadixString(16).substring(2).toUpperCase()}',
     );
     await provider.saveBranding(orgId, request);
-    if (mounted) context.pop();
+    if (mounted) context.go('/action-center/preferences');
   }
 
   Future<void> _onSkip() async {

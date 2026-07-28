@@ -43,7 +43,7 @@ class ReviewRow extends StatelessWidget {
                 child: Icon(
                   Icons.edit_outlined,
                   size: 18,
-                  color: AppColors.primary.withOpacity(0.7),
+                  color: AppColors.primary.withValues(alpha: 0.7),
                 ),
               ),
             ),

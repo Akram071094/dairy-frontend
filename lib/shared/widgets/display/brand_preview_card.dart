@@ -30,7 +30,7 @@ class BrandPreviewCard extends StatelessWidget {
         borderRadius: AppDimensions.radiusLg,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -98,12 +98,12 @@ class BrandPreviewCard extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.3),
+        color: Colors.white.withValues(alpha: 0.3),
         shape: BoxShape.circle,
       ),
       child: Icon(
         Icons.store,
-        color: Colors.white.withOpacity(0.8),
+        color: Colors.white.withValues(alpha: 0.8),
         size: size * 0.5,
       ),
     );

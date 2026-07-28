@@ -17,7 +17,6 @@ class OrganizationModel {
   final String status;
   final String timezone;
   final String currency;
-  final String language;
   final String createdBy;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -41,7 +40,6 @@ class OrganizationModel {
     this.status = 'pending',
     this.timezone = 'UTC',
     this.currency = 'USD',
-    this.language = 'en',
     this.createdBy = '',
     this.createdAt,
     this.updatedAt,
@@ -50,8 +48,8 @@ class OrganizationModel {
   factory OrganizationModel.fromJson(Map<String, dynamic> json) {
     return OrganizationModel(
       id: json['id']?.toString() ?? '',
-      businessCode: json['business_code'] ?? json['org_code'] ?? '',
-      displayName: json['display_name'] ?? json['org_name'] ?? '',
+      businessCode: json['business_code'] ?? '',
+      displayName: json['display_name'] ?? '',
       legalName: json['legal_name'],
       gstNumber: json['gst_number'],
       fssaiLicenseNumber: json['fssai_license_number'],
@@ -67,7 +65,6 @@ class OrganizationModel {
       status: json['status'] ?? 'pending',
       timezone: json['timezone'] ?? 'UTC',
       currency: json['currency'] ?? 'USD',
-      language: json['language'] ?? 'en',
       createdBy: json['created_by']?.toString() ?? '',
       createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : null,
       updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at']) : null,
@@ -180,60 +177,57 @@ class PreferencesModel {
 class OrganizationCreateRequest {
   String businessCode;
   String displayName;
-  String? legalName;
+  String legalName;
   String? gstNumber;
   String? fssaiLicenseNumber;
-  String? businessType;
-  String? primaryContactName;
-  String? primaryContactEmail;
-  String? primaryContactPhone;
-  String? country;
-  String? state;
-  String? city;
-  String? address;
-  String? postalCode;
+  String businessType;
+  String primaryContactName;
+  String primaryContactEmail;
+  String primaryContactPhone;
+  String country;
+  String state;
+  String city;
+  String address;
+  String postalCode;
   String timezone;
   String currency;
-  String language;
 
   OrganizationCreateRequest({
     required this.businessCode,
     required this.displayName,
-    this.legalName,
+    required this.legalName,
+    required this.businessType,
+    required this.primaryContactName,
+    required this.primaryContactEmail,
+    required this.primaryContactPhone,
+    required this.country,
+    required this.state,
+    required this.city,
+    required this.address,
+    required this.postalCode,
     this.gstNumber,
     this.fssaiLicenseNumber,
-    this.businessType,
-    this.primaryContactName,
-    this.primaryContactEmail,
-    this.primaryContactPhone,
-    this.country,
-    this.state,
-    this.city,
-    this.address,
-    this.postalCode,
     this.timezone = 'UTC',
     this.currency = 'USD',
-    this.language = 'en',
   });
 
   Map<String, dynamic> toJson() => {
     'business_code': businessCode,
     'display_name': displayName,
-    if (legalName != null) 'legal_name': legalName,
+    'legal_name': legalName,
     if (gstNumber != null) 'gst_number': gstNumber,
     if (fssaiLicenseNumber != null) 'fssai_license_number': fssaiLicenseNumber,
-    if (businessType != null) 'business_type': businessType,
-    if (primaryContactName != null) 'primary_contact_name': primaryContactName,
-    if (primaryContactEmail != null) 'primary_contact_email': primaryContactEmail,
-    if (primaryContactPhone != null) 'primary_contact_phone': primaryContactPhone,
-    if (country != null) 'country': country,
-    if (state != null) 'state': state,
-    if (city != null) 'city': city,
-    if (address != null) 'address': address,
-    if (postalCode != null) 'postal_code': postalCode,
+    'business_type': businessType,
+    'primary_contact_name': primaryContactName,
+    'primary_contact_email': primaryContactEmail,
+    'primary_contact_phone': primaryContactPhone,
+    'country': country,
+    'state': state,
+    'city': city,
+    'address': address,
+    'postal_code': postalCode,
     'timezone': timezone,
     'currency': currency,
-    'language': language,
   };
 }
 

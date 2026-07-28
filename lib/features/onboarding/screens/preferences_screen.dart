@@ -68,7 +68,7 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           ? null : _invoicePrefixController.text.trim(),
     );
     await provider.savePreferences(orgId, request);
-    if (mounted) context.pop();
+    if (mounted) context.go('/action-center/review');
   }
 
   Future<void> _onSkip() async {

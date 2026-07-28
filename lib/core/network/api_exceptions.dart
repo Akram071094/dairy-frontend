@@ -37,5 +37,6 @@ class NotFoundException extends ApiException {
 }
 
 class PermissionDeniedException extends ApiException {
-  PermissionDeniedException() : super(message: 'Permission denied', statusCode: 403);
+  PermissionDeniedException([String message = 'Permission denied'])
+      : super(message: message, statusCode: 403);
 }

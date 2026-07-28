@@ -43,6 +43,7 @@ class ApiConstants {
   static String session(String id) => '$sessions/$id';
   static const String mySessions = '$apiPrefix/me/sessions';
   static String mySession(String id) => '$mySessions/$id';
+  static const String myPermissions = '$apiPrefix/me/permissions';
 
   // Resolve
   static const String resolve = '$apiPrefix/resolve';

@@ -8,6 +8,7 @@ class AppConstants {
   static const String refreshTokenKey = 'refresh_token';
   static const String onboardingProgressKey = 'onboarding_progress';
   static const String currentOrgIdKey = 'current_org_id';
+  static const String businessCodeKey = 'business_code';
   static const String onboardingSkippedKey = 'onboarding_skipped';
 
   // Timeouts

@@ -115,7 +115,6 @@ class ReviewScreen extends StatelessWidget {
                 fields: {
                   'Timezone': org.timezone,
                   'Currency': org.currency,
-                  'Language': org.language,
                 },
               ),
             ],

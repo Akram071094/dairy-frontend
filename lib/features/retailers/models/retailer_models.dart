@@ -207,14 +207,14 @@ class BusinessCategory {
   final String code;
   final String name;
   final String? description;
-  final bool isActive;
+  final String status;
 
   BusinessCategory({
     required this.id,
     required this.code,
     required this.name,
     this.description,
-    this.isActive = true,
+    this.status = 'active',
   });
 
   factory BusinessCategory.fromJson(Map<String, dynamic> json) {
@@ -223,7 +223,7 @@ class BusinessCategory {
       code: json['code'] ?? '',
       name: json['name'] ?? '',
       description: json['description'],
-      isActive: json['is_active'] ?? true,
+      status: json['status'] ?? 'active',
     );
   }
 
@@ -232,7 +232,7 @@ class BusinessCategory {
     'code': code,
     'name': name,
     if (description != null) 'description': description,
-    'is_active': isActive,
+    'status': status,
   };
 }
 
