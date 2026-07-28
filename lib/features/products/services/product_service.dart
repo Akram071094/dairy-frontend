@@ -7,18 +7,25 @@ class ProductService {
   final ApiClient _client;
   ProductService({required ApiClient apiClient}) : _client = apiClient;
 
-  static const _base = '/api/v1/products';
+  static const _base = '/api/v1';
 
-  Future<List<ProductFamily>> getProductFamilies({int? page, int? limit, String? search}) async {
+  // ── Product Families ──────────────────────────────────────────────────────
+
+  Future<List<ProductFamily>> getProductFamilies({
+    int? page,
+    int? limit,
+    String? search,
+  }) async {
     try {
-      final queryParameters = <String, dynamic>{};
-      if (page != null) queryParameters['page'] = page;
-      if (limit != null) queryParameters['limit'] = limit;
-      if (search != null) queryParameters['search'] = search;
-      final response = await _client.get('$_base/families', queryParameters: queryParameters);
+      final q = <String, dynamic>{};
+      if (page != null) q['page'] = page;
+      if (limit != null) q['limit'] = limit;
+      if (search != null && search.isNotEmpty) q['search'] = search;
+      final response = await _client.get('$_base/product-families',
+          queryParameters: q.isNotEmpty ? q : null);
       final data = response.data;
-      final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
-      return list.map((e) => ProductFamily.fromJson(e as Map<String, dynamic>)).toList();
+      final list = data is List ? data : (data is Map ? (data['data'] ?? data['items'] ?? []) : []);
+      return (list as List).map((e) => ProductFamily.fromJson(e as Map<String, dynamic>)).toList();
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -26,12 +33,8 @@ class ProductService {
 
   Future<ProductFamily> getProductFamily(String id) async {
     try {
-      final response = await _client.get('$_base/families/$id');
-      final data = response.data;
-      if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return ProductFamily.fromJson(data['data'] as Map<String, dynamic>);
-      }
-      return ProductFamily.fromJson(data as Map<String, dynamic>);
+      final response = await _client.get('$_base/product-families/$id');
+      return ProductFamily.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -39,12 +42,8 @@ class ProductService {
 
   Future<ProductFamily> createProductFamily(ProductFamilyCreateRequest req) async {
     try {
-      final response = await _client.post('$_base/families', data: req.toJson());
-      final data = response.data;
-      if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return ProductFamily.fromJson(data['data'] as Map<String, dynamic>);
-      }
-      return ProductFamily.fromJson(data as Map<String, dynamic>);
+      final response = await _client.post('$_base/product-families', data: req.toJson());
+      return ProductFamily.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -52,12 +51,8 @@ class ProductService {
 
   Future<ProductFamily> updateProductFamily(String id, Map<String, dynamic> data) async {
     try {
-      final response = await _client.patch('$_base/families/$id', data: data);
-      final resData = response.data;
-      if (resData is Map<String, dynamic> && resData.containsKey('data')) {
-        return ProductFamily.fromJson(resData['data'] as Map<String, dynamic>);
-      }
-      return ProductFamily.fromJson(resData as Map<String, dynamic>);
+      final response = await _client.patch('$_base/product-families/$id', data: data);
+      return ProductFamily.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -65,7 +60,7 @@ class ProductService {
 
   Future<void> archiveProductFamily(String id) async {
     try {
-      await _client.post('$_base/families/$id/archive');
+      await _client.post('$_base/product-families/$id/archive');
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -73,23 +68,31 @@ class ProductService {
 
   Future<void> activateProductFamily(String id) async {
     try {
-      await _client.post('$_base/families/$id/activate');
+      await _client.post('$_base/product-families/$id/activate');
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<List<ProductSKU>> getProductSKUs({int? page, int? limit, String? search, String? familyId}) async {
+  // ── Product SKUs ──────────────────────────────────────────────────────────
+
+  Future<List<ProductSKU>> getProductSKUs({
+    int? page,
+    int? limit,
+    String? search,
+    String? familyId,
+  }) async {
     try {
-      final queryParameters = <String, dynamic>{};
-      if (page != null) queryParameters['page'] = page;
-      if (limit != null) queryParameters['limit'] = limit;
-      if (search != null) queryParameters['search'] = search;
-      if (familyId != null) queryParameters['family_id'] = familyId;
-      final response = await _client.get('$_base/skus', queryParameters: queryParameters);
+      final q = <String, dynamic>{};
+      if (page != null) q['page'] = page;
+      if (limit != null) q['limit'] = limit;
+      if (search != null && search.isNotEmpty) q['search'] = search;
+      if (familyId != null) q['family_id'] = familyId;
+      final response = await _client.get('$_base/product-skus',
+          queryParameters: q.isNotEmpty ? q : null);
       final data = response.data;
-      final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
-      return list.map((e) => ProductSKU.fromJson(e as Map<String, dynamic>)).toList();
+      final list = data is List ? data : (data is Map ? (data['data'] ?? data['items'] ?? []) : []);
+      return (list as List).map((e) => ProductSKU.fromJson(e as Map<String, dynamic>)).toList();
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -97,12 +100,8 @@ class ProductService {
 
   Future<ProductSKU> getProductSKU(String id) async {
     try {
-      final response = await _client.get('$_base/skus/$id');
-      final data = response.data;
-      if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return ProductSKU.fromJson(data['data'] as Map<String, dynamic>);
-      }
-      return ProductSKU.fromJson(data as Map<String, dynamic>);
+      final response = await _client.get('$_base/product-skus/$id');
+      return ProductSKU.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -110,12 +109,8 @@ class ProductService {
 
   Future<ProductSKU> createProductSKU(ProductSKUCreateRequest req) async {
     try {
-      final response = await _client.post('$_base/skus', data: req.toJson());
-      final data = response.data;
-      if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return ProductSKU.fromJson(data['data'] as Map<String, dynamic>);
-      }
-      return ProductSKU.fromJson(data as Map<String, dynamic>);
+      final response = await _client.post('$_base/product-skus', data: req.toJson());
+      return ProductSKU.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -123,23 +118,82 @@ class ProductService {
 
   Future<ProductSKU> updateProductSKU(String id, Map<String, dynamic> data) async {
     try {
-      final response = await _client.patch('$_base/skus/$id', data: data);
-      final resData = response.data;
-      if (resData is Map<String, dynamic> && resData.containsKey('data')) {
-        return ProductSKU.fromJson(resData['data'] as Map<String, dynamic>);
-      }
-      return ProductSKU.fromJson(resData as Map<String, dynamic>);
+      final response = await _client.patch('$_base/product-skus/$id', data: data);
+      return ProductSKU.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
+  Future<ProductSKU> archiveProductSKU(String id) async {
+    try {
+      final response = await _client.post('$_base/product-skus/$id/archive');
+      return ProductSKU.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<ProductSKU> activateProductSKU(String id) async {
+    try {
+      final response = await _client.post('$_base/product-skus/$id/activate');
+      return ProductSKU.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<void> deactivateProductFamily(String id) async {
+    try {
+      await _client.post('$_base/product-families/$id/deactivate');
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<void> restoreProductFamily(String id) async {
+    try {
+      await _client.post('$_base/product-families/$id/restore');
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<ProductSKU> deactivateProductSKU(String id) async {
+    try {
+      final response = await _client.post('$_base/product-skus/$id/deactivate');
+      return ProductSKU.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<ProductSKU> restoreProductSKU(String id) async {
+    try {
+      final response = await _client.post('$_base/product-skus/$id/restore');
+      return ProductSKU.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  // ── Reference Data ────────────────────────────────────────────────────────
+
   Future<List<MeasurementUnit>> getMeasurementUnits() async {
     try {
       final response = await _client.get('$_base/measurement-units');
       final data = response.data;
-      final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
-      return list.map((e) => MeasurementUnit.fromJson(e as Map<String, dynamic>)).toList();
+      final list = data is List ? data : (data is Map ? (data['data'] ?? data['items'] ?? []) : []);
+      return (list as List).map((e) => MeasurementUnit.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<MeasurementUnit> createMeasurementUnit(MeasurementUnitCreateRequest req) async {
+    try {
+      final response = await _client.post('$_base/measurement-units', data: req.toJson());
+      return MeasurementUnit.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -149,8 +203,17 @@ class ProductService {
     try {
       final response = await _client.get('$_base/package-types');
       final data = response.data;
-      final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
-      return list.map((e) => PackageType.fromJson(e as Map<String, dynamic>)).toList();
+      final list = data is List ? data : (data is Map ? (data['data'] ?? data['items'] ?? []) : []);
+      return (list as List).map((e) => PackageType.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<PackageType> createPackageType(PackageTypeCreateRequest req) async {
+    try {
+      final response = await _client.post('$_base/package-types', data: req.toJson());
+      return PackageType.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -158,21 +221,32 @@ class ProductService {
 
   Future<List<ProductCategory>> getProductCategories() async {
     try {
-      final response = await _client.get('$_base/categories');
+      final response = await _client.get('$_base/product-categories');
       final data = response.data;
-      final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
-      return list.map((e) => ProductCategory.fromJson(e as Map<String, dynamic>)).toList();
+      final list = data is List ? data : (data is Map ? (data['data'] ?? data['items'] ?? []) : []);
+      return (list as List).map((e) => ProductCategory.fromJson(e as Map<String, dynamic>)).toList();
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
+  Future<ProductCategory> createProductCategory(ProductCategoryCreateRequest req) async {
+    try {
+      final response = await _client.post('$_base/product-categories', data: req.toJson());
+      return ProductCategory.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  // ── Pricing ───────────────────────────────────────────────────────────────
+
   Future<List<Pricing>> getPricing(String skuId) async {
     try {
-      final response = await _client.get('$_base/skus/$skuId/pricing');
+      final response = await _client.get('$_base/product-skus/$skuId/pricing');
       final data = response.data;
-      final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
-      return list.map((e) => Pricing.fromJson(e as Map<String, dynamic>)).toList();
+      final list = data is List ? data : (data is Map ? (data['data'] ?? data['items'] ?? []) : []);
+      return (list as List).map((e) => Pricing.fromJson(e as Map<String, dynamic>)).toList();
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -180,13 +254,16 @@ class ProductService {
 
   Future<void> updatePricing(String skuId, PricingUpdateRequest req) async {
     try {
-      await _client.patch('$_base/skus/$skuId/pricing', data: req.toJson());
+      await _client.patch('$_base/product-skus/$skuId/pricing', data: req.toJson());
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
+  // ── Error handling ────────────────────────────────────────────────────────
+
   ApiException _handleError(DioException e) {
+    if (e.error is ApiException) return e.error as ApiException;
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.sendTimeout ||
         e.type == DioExceptionType.receiveTimeout) {

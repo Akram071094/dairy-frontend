@@ -129,7 +129,7 @@ class ProductSKU {
     return ProductSKU(
       id: json['id']?.toString() ?? '',
       businessCode: json['business_code'] ?? '',
-      familyId: json['family_id']?.toString() ?? '',
+      familyId: json['family'] != null ? json['family']['id']?.toString() ?? '' : (json['family_id']?.toString() ?? ''),
       skuName: json['sku_name'] ?? '',
       displayName: json['display_name'] ?? '',
       measurementQuantity: (json['measurement_quantity'] ?? 0).toDouble(),
@@ -183,7 +183,7 @@ class MeasurementUnit {
   final String name;
   final String? symbol;
   final String? category;
-  final bool isActive;
+  final String status;
 
   MeasurementUnit({
     required this.id,
@@ -192,7 +192,7 @@ class MeasurementUnit {
     required this.name,
     this.symbol,
     this.category,
-    this.isActive = true,
+    this.status = 'active',
   });
 
   factory MeasurementUnit.fromJson(Map<String, dynamic> json) {
@@ -203,7 +203,7 @@ class MeasurementUnit {
       name: json['name'] ?? '',
       symbol: json['symbol'],
       category: json['category'],
-      isActive: json['is_active'] ?? true,
+      status: json['status'] ?? 'active',
     );
   }
 
@@ -214,7 +214,7 @@ class MeasurementUnit {
     'name': name,
     if (symbol != null) 'symbol': symbol,
     if (category != null) 'category': category,
-    'is_active': isActive,
+    'status': status,
   };
 }
 
@@ -224,7 +224,7 @@ class PackageType {
   final String code;
   final String name;
   final int? displayOrder;
-  final bool isActive;
+  final String status;
 
   PackageType({
     required this.id,
@@ -232,7 +232,7 @@ class PackageType {
     required this.code,
     required this.name,
     this.displayOrder,
-    this.isActive = true,
+    this.status = 'active',
   });
 
   factory PackageType.fromJson(Map<String, dynamic> json) {
@@ -242,7 +242,7 @@ class PackageType {
       code: json['code'] ?? '',
       name: json['name'] ?? '',
       displayOrder: json['display_order'],
-      isActive: json['is_active'] ?? true,
+      status: json['status'] ?? 'active',
     );
   }
 
@@ -252,7 +252,7 @@ class PackageType {
     'code': code,
     'name': name,
     if (displayOrder != null) 'display_order': displayOrder,
-    'is_active': isActive,
+    'status': status,
   };
 }
 
@@ -264,7 +264,7 @@ class ProductCategory {
   final String? description;
   final String? parentId;
   final int? displayOrder;
-  final bool isActive;
+  final String status;
 
   ProductCategory({
     required this.id,
@@ -274,7 +274,7 @@ class ProductCategory {
     this.description,
     this.parentId,
     this.displayOrder,
-    this.isActive = true,
+    this.status = 'active',
   });
 
   factory ProductCategory.fromJson(Map<String, dynamic> json) {
@@ -286,7 +286,7 @@ class ProductCategory {
       description: json['description'],
       parentId: json['parent_id']?.toString(),
       displayOrder: json['display_order'],
-      isActive: json['is_active'] ?? true,
+      status: json['status'] ?? 'active',
     );
   }
 
@@ -298,7 +298,7 @@ class ProductCategory {
     if (description != null) 'description': description,
     if (parentId != null) 'parent_id': parentId,
     if (displayOrder != null) 'display_order': displayOrder,
-    'is_active': isActive,
+    'status': status,
   };
 }
 
@@ -355,80 +355,72 @@ class Pricing {
 }
 
 class ProductFamilyCreateRequest {
-  String businessCode;
   String name;
   String? description;
-  String? categoryId;
+  String categoryId;
 
   ProductFamilyCreateRequest({
-    required this.businessCode,
     required this.name,
     this.description,
-    this.categoryId,
+    required this.categoryId,
   });
 
   Map<String, dynamic> toJson() => {
-    'business_code': businessCode,
     'name': name,
     if (description != null) 'description': description,
-    if (categoryId != null) 'category_id': categoryId,
+    'category_id': categoryId,
   };
 }
 
 class ProductSKUCreateRequest {
-  String businessCode;
   String familyId;
   String skuName;
-  String displayName;
+  String? displayName;
   double measurementQuantity;
-  String? measurementUnitId;
-  String? packageTypeId;
+  String measurementUnitId;
+  String packageTypeId;
   String? barcode;
   double sellingPrice;
-  double costPrice;
+  double? costPrice;
   String? taxCategory;
   bool inventoryTracking;
 
   ProductSKUCreateRequest({
-    required this.businessCode,
     required this.familyId,
     required this.skuName,
-    required this.displayName,
-    this.measurementQuantity = 0,
-    this.measurementUnitId,
-    this.packageTypeId,
+    required this.measurementQuantity,
+    required this.measurementUnitId,
+    required this.packageTypeId,
+    required this.sellingPrice,
+    this.displayName,
     this.barcode,
-    this.sellingPrice = 0,
-    this.costPrice = 0,
+    this.costPrice,
     this.taxCategory,
-    this.inventoryTracking = false,
+    this.inventoryTracking = true,
   });
 
   Map<String, dynamic> toJson() => {
-    'business_code': businessCode,
     'family_id': familyId,
     'sku_name': skuName,
-    'display_name': displayName,
+    if (displayName != null) 'display_name': displayName,
     'measurement_quantity': measurementQuantity,
-    if (measurementUnitId != null) 'measurement_unit_id': measurementUnitId,
-    if (packageTypeId != null) 'package_type_id': packageTypeId,
+    'measurement_unit_id': measurementUnitId,
+    'package_type_id': packageTypeId,
     if (barcode != null) 'barcode': barcode,
     'selling_price': sellingPrice,
-    'cost_price': costPrice,
+    if (costPrice != null) 'cost_price': costPrice,
     if (taxCategory != null) 'tax_category': taxCategory,
     'inventory_tracking': inventoryTracking,
   };
 }
 
 class MeasurementUnitCreateRequest {
-  String businessCode;
   String code;
   String name;
   String? symbol;
   String? category;
 
   MeasurementUnitCreateRequest({
-    required this.businessCode,
     required this.code,
     required this.name,
     this.symbol,
@@ -436,7 +428,6 @@ class MeasurementUnitCreateRequest {
   });
 
   Map<String, dynamic> toJson() => {
-    'business_code': businessCode,
     'code': code,
     'name': name,
     if (symbol != null) 'symbol': symbol,
@@ -445,20 +436,17 @@ class MeasurementUnitCreateRequest {
 }
 
 class PackageTypeCreateRequest {
-  String businessCode;
   String code;
   String name;
   int? displayOrder;
 
   PackageTypeCreateRequest({
-    required this.businessCode,
     required this.code,
     required this.name,
     this.displayOrder,
   });
 
   Map<String, dynamic> toJson() => {
-    'business_code': businessCode,
     'code': code,
     'name': name,
     if (displayOrder != null) 'display_order': displayOrder,
@@ -466,7 +454,6 @@ class PackageTypeCreateRequest {
 }
 
 class ProductCategoryCreateRequest {
-  String businessCode;
   String code;
   String name;
   String? description;
@@ -474,7 +461,6 @@ class ProductCategoryCreateRequest {
   int? displayOrder;
 
   ProductCategoryCreateRequest({
-    required this.businessCode,
     required this.code,
     required this.name,
     this.description,
@@ -483,7 +469,6 @@ class ProductCategoryCreateRequest {
   });
 
   Map<String, dynamic> toJson() => {
-    'business_code': businessCode,
     'code': code,
     'name': name,
     if (description != null) 'description': description,
@@ -493,28 +478,27 @@ class ProductCategoryCreateRequest {
 }
 
 class PricingUpdateRequest {
-  String? priceType;
-  double? price;
-  String? currency;
-  DateTime? effectiveFrom;
+  String priceType;
+  double price;
+  String currency;
+  DateTime effectiveFrom;
   DateTime? effectiveTo;
-  String? status;
 
   PricingUpdateRequest({
-    this.priceType,
-    this.price,
-    this.currency,
-    this.effectiveFrom,
+    required this.priceType,
+    required this.price,
+    required this.currency,
+    required this.effectiveFrom,
     this.effectiveTo,
-    this.status,
   });
 
+  String _dateOnly(DateTime dt) => '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+
   Map<String, dynamic> toJson() => {
-    if (priceType != null) 'price_type': priceType,
-    if (price != null) 'price': price,
-    if (currency != null) 'currency': currency,
-    if (effectiveFrom != null) 'effective_from': effectiveFrom!.toIso8601String(),
-    if (effectiveTo != null) 'effective_to': effectiveTo!.toIso8601String(),
-    if (status != null) 'status': status,
+    'price_type': priceType,
+    'price': price,
+    'currency': currency,
+    'effective_from': _dateOnly(effectiveFrom),
+    if (effectiveTo != null) 'effective_to': _dateOnly(effectiveTo!),
   };
 }
