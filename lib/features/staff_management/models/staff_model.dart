@@ -41,7 +41,7 @@ class StaffModel {
       phone: json['phone'],
       avatarUrl: json['avatar_url'],
       status: json['status'] ?? 'active',
-      role: json['role'],
+      role: json['role'] is Map ? json['role']['name']?.toString() : json['role']?.toString(),
       lastLoginAt: json['last_login_at'] != null
           ? DateTime.parse(json['last_login_at'] as String)
           : null,
@@ -60,5 +60,38 @@ class StaffModel {
     'avatar_url': avatarUrl,
     'status': status,
     'role': role,
+  };
+}
+
+class UserCreateRequest {
+  final String firstName;
+  final String lastName;
+  final String email;
+  final String? phone;
+  final String? employeeId;
+  final List<String> roleIds;
+  final String? timezone;
+  final String? language;
+
+  UserCreateRequest({
+    required this.firstName,
+    required this.lastName,
+    required this.email,
+    this.phone,
+    this.employeeId,
+    required this.roleIds,
+    this.timezone,
+    this.language,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'first_name': firstName,
+    'last_name': lastName,
+    'email': email,
+    if (phone != null) 'phone': phone,
+    if (employeeId != null) 'employee_id': employeeId,
+    'role_ids': roleIds,
+    if (timezone != null) 'timezone': timezone,
+    if (language != null) 'language': language,
   };
 }

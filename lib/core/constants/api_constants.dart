@@ -27,6 +27,9 @@ class ApiConstants {
   static String userActivate(String id) => '$users/$id/activate';
   static String userDeactivate(String id) => '$users/$id/deactivate';
   static String userSuspend(String id) => '$users/$id/suspend';
+  static String userReactivate(String id) => '$users/$id/reactivate';
+
+
   static String userRoles(String userId) => '$users/$userId/roles';
   static String userRole(String userId, String roleId) => '$users/$userId/roles/$roleId';
 

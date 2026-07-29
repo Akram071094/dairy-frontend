@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:dairy_frontend/core/constants/app_constants.dart';
-import 'package:dairy_frontend/core/theme/app_colors.dart';
 import 'package:dairy_frontend/core/theme/app_dimensions.dart';
 import 'package:dairy_frontend/core/theme/app_typography.dart';
 import 'package:dairy_frontend/features/auth/providers/auth_provider.dart';
@@ -19,31 +17,11 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final List<_ChatMessage> _messages = [];
 
-  final List<_FeatureStub> _features = const [
-    _FeatureStub(
-      title: 'Retailers',
-      description: 'Add and manage your retailer network, credit limits & contacts.',
-      icon: Icons.storefront_rounded,
-      gradient: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
-    ),
-    _FeatureStub(
-      title: 'Inventory',
-      description: 'Track products, stock and batches in real time.',
-      icon: Icons.inventory_2_rounded,
-      gradient: [Color(0xFF0D9488), Color(0xFF0F766E)],
-    ),
-    _FeatureStub(
-      title: 'Planning & Delivery',
-      description: 'Plan routes and schedule deliveries to retailers.',
-      icon: Icons.local_shipping_rounded,
-      gradient: [Color(0xFF7C3AED), Color(0xFF6D28D9)],
-    ),
-    _FeatureStub(
-      title: 'Collections',
-      description: 'Record payments and follow up on outstanding dues.',
-      icon: Icons.payments_rounded,
-      gradient: [Color(0xFFDB2777), Color(0xFFBE185D)],
-    ),
+  final List<_CustomAction> _actions = const [
+    _CustomAction(icon: Icons.person_add_rounded, label: 'New Retailer'),
+    _CustomAction(icon: Icons.inventory_2_rounded, label: 'Check Stock'),
+    _CustomAction(icon: Icons.local_shipping_rounded, label: 'Plan Route'),
+    _CustomAction(icon: Icons.payments_rounded, label: 'Log Payment'),
   ];
 
   final List<String> _suggestions = const [
@@ -62,15 +40,8 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
       _ChatMessage(
         isUser: false,
         text: userName != null && userName.isNotEmpty
-            ? 'Hi $userName! I\'m ${AppConstants.aiAssistantName}, your AI assistant for ${AppConstants.appName}.'
-            : 'Hi! I\'m ${AppConstants.aiAssistantName}, your AI assistant for ${AppConstants.appName}.',
-      ),
-    );
-    _messages.add(
-      _ChatMessage(
-        isUser: false,
-        text:
-            'Everything you need runs right here through me. Tap a feature below or just ask — I\'ll take care of it. Most modules are launching soon, so tell me what you\'d like to do and I\'ll set it up for you.',
+            ? 'Hi $userName, I\'m Mia. Just tell me what you need and I\'ll take care of it.'
+            : 'Hi, I\'m Mia. Just tell me what you need and I\'ll take care of it.',
       ),
     );
   }
@@ -107,21 +78,21 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
   String _buildReply(String message) {
     final lower = message.toLowerCase();
     if (lower.contains('retailer')) {
-      return 'Great — I can add a new retailer and set their credit limit. The Retailers module is launching soon, but tell me the name and location and I\'ll prepare the record for you. 🚀';
+      return 'On it. Tell me the retailer name and location and I\'ll add them to your network.';
     }
     if (lower.contains('inventory') || lower.contains('stock')) {
-      return 'Inventory tracking is launching soon! Once it\'s live I\'ll show you real-time stock and low-stock alerts right here. What product should we keep an eye on?';
+      return 'Let me look up your stock. What product are you checking on?';
     }
     if (lower.contains('deliver') || lower.contains('route') || lower.contains('plan')) {
-      return 'Planning & Delivery is launching soon. When it\'s ready I\'ll build optimized routes and dispatch schedules for you — just say the word and I\'ll queue it up.';
+      return 'I can help you plan routes and schedules. Which area or retailer should I include?';
     }
     if (lower.contains('collect') || lower.contains('payment') || lower.contains('due')) {
-      return 'Collections is launching soon. I\'ll help you log payments and chase outstanding dues the moment it\'s live. Want me to note a pending collection?';
+      return 'Ready to log a payment. Tell me the amount and retailer and I\'ll record it.';
     }
     if (lower.contains('help') || lower.contains('what can') || lower.contains('how')) {
-      return 'I can help you with Retailers, Inventory, Planning & Delivery and Collections — all managed through this chat. These modules are launching soon, so for now just tell me what you need and I\'ll get it ready. 💡';
+      return 'Just tell me what you need done — add a retailer, check stock, plan deliveries, log payments. I\'ll handle the rest.';
     }
-    return 'Got it! I\'ve noted that. Most features are launching soon, but I\'ll handle the work for you right here — tell me a bit more and I\'ll take care of it. ✨';
+    return 'Got it. Tell me more and I\'ll take care of it.';
   }
 
   void _scrollToBottom() {
@@ -139,7 +110,7 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surfaceDim,
+      backgroundColor: const Color(0xFF0F1513),
       body: SafeArea(
         child: Column(
           children: [
@@ -151,7 +122,7 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
                 children: [
                   ..._messages.map((m) => _ChatBubble(message: m)),
                   const SizedBox(height: 16),
-                  _buildFeatureStubs(),
+                  _buildCustomActions(),
                   const SizedBox(height: 12),
                   _buildSuggestions(),
                 ],
@@ -168,11 +139,7 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF7C3AED), Color(0xFF2563EB)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Color(0xFF131A17),
       ),
       child: Row(
         children: [
@@ -183,11 +150,11 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  AppConstants.aiAssistantName,
+                  'MIA Companion',
                   style: AppTypography.h3.copyWith(color: Colors.white),
                 ),
                 Text(
-                  'Your AI assistant · ${AppConstants.appName}',
+                  'Just tell me what you need',
                   style: AppTypography.caption.copyWith(
                     color: Colors.white.withValues(alpha: 0.85),
                   ),
@@ -211,37 +178,24 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
     );
   }
 
-  Widget _buildFeatureStubs() {
+  Widget _buildCustomActions() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('What I can do', style: AppTypography.h3),
+        Text('Quick actions', style: AppTypography.h3.copyWith(color: Colors.white)),
         const SizedBox(height: 12),
-        ..._features.map((f) => _FeatureStubCard(stub: f)),
-        const SizedBox(height: 12),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFF59E0B), Color(0xFFDB2777)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: AppDimensions.radiusLg,
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.rocket_launch_rounded, color: Colors.white),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Launching soon — these modules are being prepared. For now, just chat with me and I\'ll handle the rest!',
-                  style: AppTypography.body.copyWith(color: Colors.white),
+        Row(
+          children: _actions.map((a) {
+            return Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: a == _actions.first ? 0 : 6,
+                  right: a == _actions.last ? 0 : 6,
                 ),
+                child: _ActionCard(action: a),
               ),
-            ],
-          ),
+            );
+          }).toList(),
         ),
       ],
     );
@@ -258,13 +212,13 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
+                  color: const Color(0xFF1A241F),
                   borderRadius: AppDimensions.radiusFull,
-                  border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                  border: Border.all(color: const Color(0xFF6EDC9E).withValues(alpha: 0.3)),
                 ),
                 child: Text(
                   s,
-                  style: AppTypography.bodySmall.copyWith(color: AppColors.primary),
+                  style: AppTypography.bodySmall.copyWith(color: const Color(0xFF6EDC9E)),
                 ),
               ),
             ),
@@ -277,10 +231,10 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: const Color(0xFF131A17),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
+            color: Colors.black.withValues(alpha: 0.3),
             blurRadius: 12,
             offset: const Offset(0, -4),
           ),
@@ -292,15 +246,17 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: AppColors.surfaceDim,
+                color: const Color(0xFF1A241F),
                 borderRadius: AppDimensions.radiusFull,
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: const Color(0xFF2A3A32)),
               ),
               child: TextField(
                 controller: _messageController,
                 onSubmitted: _sendMessage,
+                style: const TextStyle(color: Colors.white),
                 decoration: const InputDecoration(
-                  hintText: 'Ask ${'Mia'} anything…',
+                  hintText: 'Ask Mia anything...',
+                  hintStyle: TextStyle(color: Color(0xFF5A6F62)),
                   border: InputBorder.none,
                 ),
                 maxLines: null,
@@ -310,15 +266,11 @@ class _MiaChatScreenState extends State<MiaChatScreen> {
           const SizedBox(width: 8),
           Container(
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFF7C3AED), Color(0xFF2563EB)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: Color(0xFF6EDC9E),
               shape: BoxShape.circle,
             ),
             child: IconButton(
-              icon: const Icon(Icons.send_rounded, color: Colors.white),
+              icon: const Icon(Icons.send_rounded, color: Color(0xFF0F1513)),
               onPressed: () => _sendMessage(_messageController.text),
             ),
           ),
@@ -357,7 +309,7 @@ class _ChatBubble extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: message.isUser ? AppColors.primary : AppColors.surface,
+                color: message.isUser ? const Color(0xFF6EDC9E) : const Color(0xFF131A17),
                 borderRadius: AppDimensions.radiusLg.copyWith(
                   bottomLeft: message.isUser
                       ? AppDimensions.radiusLg.bottomLeft
@@ -377,7 +329,7 @@ class _ChatBubble extends StatelessWidget {
               child: Text(
                 message.text,
                 style: AppTypography.bodySmall.copyWith(
-                  color: message.isUser ? Colors.white : AppColors.text,
+                  color: message.isUser ? const Color(0xFF0F1513) : Colors.white,
                 ),
               ),
             ),
@@ -388,87 +340,49 @@ class _ChatBubble extends StatelessWidget {
   }
 }
 
-class _FeatureStub {
-  final String title;
-  final String description;
+class _CustomAction {
   final IconData icon;
-  final List<Color> gradient;
+  final String label;
 
-  const _FeatureStub({
-    required this.title,
-    required this.description,
-    required this.icon,
-    required this.gradient,
-  });
+  const _CustomAction({required this.icon, required this.label});
 }
 
-class _FeatureStubCard extends StatelessWidget {
-  final _FeatureStub stub;
+class _ActionCard extends StatelessWidget {
+  final _CustomAction action;
 
-  const _FeatureStubCard({required this.stub});
+  const _ActionCard({required this.action});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: AppDimensions.cardPadding,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppDimensions.radiusLg,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+    return GestureDetector(
+      onTap: () {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${action.label} — coming soon'),
+            backgroundColor: const Color(0xFF6EDC9E),
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: stub.gradient,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: AppDimensions.radiusMd,
-            ),
-            child: Icon(stub.icon, color: Colors.white, size: 28),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(stub.title, style: AppTypography.h4),
-                const SizedBox(height: 4),
-                Text(
-                  stub.description,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.warningLight,
-              borderRadius: AppDimensions.radiusFull,
-            ),
-            child: Text(
-              'Soon',
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        decoration: BoxDecoration(
+          color: const Color(0xFF131A17),
+          borderRadius: AppDimensions.radiusLg,
+          border: Border.all(color: const Color(0xFF1A241F)),
+        ),
+        child: Column(
+          children: [
+            Icon(action.icon, color: const Color(0xFF6EDC9E), size: 28),
+            const SizedBox(height: 8),
+            Text(
+              action.label,
               style: AppTypography.caption.copyWith(
-                color: AppColors.warning,
+                color: Colors.white,
                 fontWeight: FontWeight.w600,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

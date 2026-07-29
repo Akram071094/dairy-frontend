@@ -10,6 +10,10 @@ import 'features/onboarding/providers/onboarding_provider.dart';
 import 'features/dashboard/providers/dashboard_provider.dart';
 import 'features/staff_management/providers/staff_provider.dart';
 import 'features/staff_management/services/staff_service.dart';
+import 'features/retailers/providers/retailer_provider.dart';
+import 'features/retailers/services/retailer_service.dart';
+import 'features/products/providers/product_provider.dart';
+import 'features/products/services/product_service.dart';
 import 'core/constants/app_constants.dart';
 
 void main() async {
@@ -35,6 +39,16 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => StaffProvider(
             staffService: StaffService(apiClient: apiClient),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => RetailerProvider(
+            retailerService: RetailerService(apiClient: apiClient),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ProductProvider(
+            productService: ProductService(apiClient: apiClient),
           ),
         ),
       ],

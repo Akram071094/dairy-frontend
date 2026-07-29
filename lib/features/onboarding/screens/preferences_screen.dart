@@ -68,7 +68,15 @@ class _PreferencesScreenState extends State<PreferencesScreen> {
           ? null : _invoicePrefixController.text.trim(),
     );
     await provider.savePreferences(orgId, request);
-    if (mounted) context.pop();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Preferences saved successfully'),
+          backgroundColor: Color(0xFF6EDC9E),
+        ),
+      );
+      context.pop();
+    }
   }
 
   Future<void> _onSkip() async {

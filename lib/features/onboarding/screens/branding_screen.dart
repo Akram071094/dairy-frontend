@@ -53,7 +53,15 @@ class _BrandingScreenState extends State<BrandingScreen> {
       secondaryColor: '#${_secondaryColor.value.toRadixString(16).substring(2).toUpperCase()}',
     );
     await provider.saveBranding(orgId, request);
-    if (mounted) context.pop();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Branding saved successfully'),
+          backgroundColor: Color(0xFF6EDC9E),
+        ),
+      );
+      context.pop();
+    }
   }
 
   Future<void> _onSkip() async {

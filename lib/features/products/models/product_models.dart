@@ -1,3 +1,10 @@
+double _toDouble(dynamic v, [double fallback = 0]) {
+  if (v == null) return fallback;
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v) ?? fallback;
+  return fallback;
+}
+
 enum EntityStatus { active, inactive, archived, draft }
 
 extension EntityStatusExtension on EntityStatus {
@@ -132,7 +139,7 @@ class ProductSKU {
       familyId: json['family_id']?.toString() ?? '',
       skuName: json['sku_name'] ?? '',
       displayName: json['display_name'] ?? '',
-      measurementQuantity: (json['measurement_quantity'] ?? 0).toDouble(),
+      measurementQuantity: _toDouble(json['measurement_quantity']),
       measurementUnit: json['measurement_unit'] != null
           ? MeasurementUnit.fromJson(json['measurement_unit'])
           : null,
@@ -140,8 +147,8 @@ class ProductSKU {
           ? PackageType.fromJson(json['package_type'])
           : null,
       barcode: json['barcode'],
-      sellingPrice: (json['selling_price'] ?? 0).toDouble(),
-      costPrice: (json['cost_price'] ?? 0).toDouble(),
+      sellingPrice: _toDouble(json['selling_price']),
+      costPrice: _toDouble(json['cost_price']),
       taxCategory: json['tax_category'],
       inventoryTracking: json['inventory_tracking'] ?? false,
       status: json['status'] != null
@@ -328,7 +335,7 @@ class Pricing {
       id: json['id']?.toString() ?? '',
       skuId: json['sku_id']?.toString() ?? '',
       priceType: json['price_type'] ?? '',
-      price: (json['price'] ?? 0).toDouble(),
+      price: _toDouble(json['price']),
       currency: json['currency'] ?? 'INR',
       effectiveFrom: json['effective_from'] != null
           ? DateTime.parse(json['effective_from'])
@@ -355,68 +362,59 @@ class Pricing {
 }
 
 class ProductFamilyCreateRequest {
-  String businessCode;
   String name;
   String? description;
-  String? categoryId;
+  String categoryId;
 
   ProductFamilyCreateRequest({
-    required this.businessCode,
     required this.name,
     this.description,
-    this.categoryId,
+    required this.categoryId,
   });
 
   Map<String, dynamic> toJson() => {
-    'business_code': businessCode,
     'name': name,
     if (description != null) 'description': description,
-    if (categoryId != null) 'category_id': categoryId,
+    'category_id': categoryId,
   };
 }
 
 class ProductSKUCreateRequest {
-  String businessCode;
   String familyId;
   String skuName;
-  String displayName;
   double measurementQuantity;
-  String? measurementUnitId;
-  String? packageTypeId;
-  String? barcode;
+  String measurementUnitId;
+  String packageTypeId;
   double sellingPrice;
-  double costPrice;
+  double? costPrice;
   String? taxCategory;
   bool inventoryTracking;
+  String? barcode;
 
   ProductSKUCreateRequest({
-    required this.businessCode,
     required this.familyId,
     required this.skuName,
-    required this.displayName,
-    this.measurementQuantity = 0,
-    this.measurementUnitId,
-    this.packageTypeId,
-    this.barcode,
-    this.sellingPrice = 0,
-    this.costPrice = 0,
+    required this.measurementQuantity,
+    required this.measurementUnitId,
+    required this.packageTypeId,
+    required this.sellingPrice,
+    this.costPrice,
     this.taxCategory,
     this.inventoryTracking = false,
+    this.barcode,
   });
 
   Map<String, dynamic> toJson() => {
-    'business_code': businessCode,
     'family_id': familyId,
     'sku_name': skuName,
-    'display_name': displayName,
     'measurement_quantity': measurementQuantity,
-    if (measurementUnitId != null) 'measurement_unit_id': measurementUnitId,
-    if (packageTypeId != null) 'package_type_id': packageTypeId,
-    if (barcode != null) 'barcode': barcode,
+    'measurement_unit_id': measurementUnitId,
+    'package_type_id': packageTypeId,
     'selling_price': sellingPrice,
-    'cost_price': costPrice,
+    if (costPrice != null) 'cost_price': costPrice,
     if (taxCategory != null) 'tax_category': taxCategory,
     'inventory_tracking': inventoryTracking,
+    if (barcode != null) 'barcode': barcode,
   };
 }
 
@@ -516,5 +514,29 @@ class PricingUpdateRequest {
     if (effectiveFrom != null) 'effective_from': effectiveFrom!.toIso8601String(),
     if (effectiveTo != null) 'effective_to': effectiveTo!.toIso8601String(),
     if (status != null) 'status': status,
+  };
+}
+
+class PricingScheduleRequest {
+  String priceType;
+  double price;
+  String currency;
+  DateTime effectiveFrom;
+  DateTime? effectiveTo;
+
+  PricingScheduleRequest({
+    required this.priceType,
+    required this.price,
+    this.currency = 'INR',
+    required this.effectiveFrom,
+    this.effectiveTo,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'price_type': priceType,
+    'price': price,
+    'currency': currency,
+    'effective_from': effectiveFrom.toIso8601String(),
+    if (effectiveTo != null) 'effective_to': effectiveTo!.toIso8601String(),
   };
 }

@@ -11,23 +11,11 @@ class StaffService {
 
   StaffService({required ApiClient apiClient}) : _apiClient = apiClient;
 
-  Future<StaffModel> inviteStaff({
-    required String email,
-    String? firstName,
-    String? lastName,
-    String? phone,
-    String? roleId,
-  }) async {
+  Future<StaffModel> inviteStaff(UserCreateRequest request) async {
     try {
       final response = await _apiClient.post(
         ApiConstants.users,
-        data: {
-          'email': email,
-          if (firstName != null && firstName.isNotEmpty) 'first_name': firstName,
-          if (lastName != null && lastName.isNotEmpty) 'last_name': lastName,
-          if (phone != null && phone.isNotEmpty) 'phone': phone,
-          if (roleId != null) 'role_id': roleId,
-        },
+        data: request.toJson(),
       );
       return StaffModel.fromJson(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
@@ -93,6 +81,30 @@ class StaffService {
     }
   }
 
+  Future<void> suspendStaff(String id, String reason) async {
+    try {
+      await _apiClient.post(ApiConstants.userSuspend(id), data: {'reason': reason});
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<void> reactivateStaff(String id) async {
+    try {
+      await _apiClient.post(ApiConstants.userReactivate(id));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<void> deleteStaff(String id) async {
+    try {
+      await _apiClient.delete(ApiConstants.user(id));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
   Future<List<RoleModel>> getRoles() async {
     try {
       final response = await _apiClient.get(ApiConstants.roles);
@@ -132,11 +144,47 @@ class StaffService {
     }
   }
 
+  Future<RoleModel> updateRole(String id, Map<String, dynamic> data) async {
+    try {
+      final response = await _apiClient.patch(ApiConstants.role(id), data: data);
+      return RoleModel.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<void> deleteRole(String id) async {
+    try {
+      await _apiClient.delete(ApiConstants.role(id));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<void> grantRolePermission(String roleId, String permissionId) async {
+    try {
+      await _apiClient.post(
+        ApiConstants.rolePermissions(roleId),
+        data: {'permission_id': permissionId},
+      );
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<void> revokeRolePermission(String roleId, String permissionId) async {
+    try {
+      await _apiClient.delete(ApiConstants.rolePermission(roleId, permissionId));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
   Future<void> assignRole(String userId, String roleId) async {
     try {
       await _apiClient.post(
         ApiConstants.userRoles(userId),
-        data: {'role_id': roleId},
+        data: {'role_ids': [roleId]},
       );
     } on DioException catch (e) {
       throw _handleError(e);

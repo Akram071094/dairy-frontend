@@ -74,7 +74,15 @@ class _BusinessProfileScreenState extends State<BusinessProfileScreen> {
           ? null : _websiteController.text.trim(),
     );
     await provider.saveProfile(orgId, request);
-    if (mounted) context.pop();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Business profile saved successfully'),
+          backgroundColor: Color(0xFF6EDC9E),
+        ),
+      );
+      context.pop();
+    }
   }
 
   Future<void> _onSkip() async {

@@ -4,7 +4,7 @@ import '../../features/auth/screens/splash_screen.dart';
 import '../../features/auth/screens/welcome_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/signup_screen.dart';
-import '../../features/onboarding/screens/action_center_screen.dart';
+import '../../features/dashboard/screens/dashboard_screen.dart';
 import '../../features/onboarding/screens/business_setup_screen.dart';
 import '../../features/onboarding/screens/business_profile_screen.dart';
 import '../../features/onboarding/screens/branding_screen.dart';
@@ -12,6 +12,17 @@ import '../../features/onboarding/screens/preferences_screen.dart';
 import '../../features/onboarding/screens/review_screen.dart';
 import '../../features/onboarding/screens/onboarding_complete_screen.dart';
 import '../../features/chat/screens/mia_chat_screen.dart';
+import '../../features/products/screens/products_list_screen.dart';
+import '../../features/products/screens/product_family_form_screen.dart';
+import '../../features/products/screens/product_sku_form_screen.dart';
+import '../../features/staff_management/screens/staff_form_screen.dart';
+import '../../features/retailers/screens/retailers_list_screen.dart';
+import '../../features/retailers/screens/retailer_form_screen.dart';
+import '../../features/dashboard/screens/module_hub_screen.dart';
+import '../../features/retailers/models/retailer_models.dart';
+import '../../features/products/models/product_models.dart';
+import '../../features/staff_management/models/staff_model.dart';
+import '../../features/retailers/screens/retailer_details_screen.dart';
 
 class AppRouter {
   AppRouter._();
@@ -29,6 +40,12 @@ class AppRouter {
   static const String onboardingComplete = '/complete';
   static const String dashboard = '/app';
   static const String miaChat = '/mia';
+  static const String moduleHub = '/module-hub';
+  static const String retailerForm = '/retailer-form';
+  static const String productFamilyForm = '/product-family-form';
+  static const String productSkuForm = '/product-sku-form';
+  static const String products = '/products';
+  static const String retailers = '/retailers';
 
   static final GoRouter router = GoRouter(
     initialLocation: splash,
@@ -39,7 +56,7 @@ class AppRouter {
       GoRoute(path: signup, builder: (_, __) => const SignupScreen()),
       GoRoute(
         path: actionCenter,
-        builder: (_, __) => const ActionCenterScreen(),
+        builder: (_, __) => const DashboardScreen(),
         routes: [
           GoRoute(
             path: 'business-setup',
@@ -67,8 +84,44 @@ class AppRouter {
           ),
         ],
       ),
+      GoRoute(
+        path: '/module-hub',
+        builder: (context, state) {
+          final title = state.uri.queryParameters['title'] ?? 'Module';
+          final isStub = state.uri.queryParameters['isStub'] == 'true';
+          return ModuleHubScreen(title: title, isStub: isStub);
+        },
+      ),
+      GoRoute(
+        path: retailerForm,
+        builder: (_, state) => RetailerFormScreen(retailer: state.extra as Retailer?),
+      ),
+      GoRoute(
+        path: productFamilyForm,
+        builder: (_, state) => ProductFamilyFormScreen(family: state.extra as ProductFamily?),
+      ),
+      GoRoute(
+        path: productSkuForm,
+        builder: (_, state) => ProductSKUFormScreen(sku: state.extra as ProductSKU?),
+      ),
       GoRoute(path: dashboard, builder: (_, __) => const MiaChatScreen()),
       GoRoute(path: miaChat, builder: (_, __) => const MiaChatScreen()),
+      GoRoute(path: products, builder: (_, __) => const ProductsListScreen()),
+      GoRoute(path: retailers, builder: (_, __) => const RetailersListScreen()),
+      GoRoute(
+        path: '/retailers/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return RetailerDetailsScreen(retailerId: id);
+        },
+      ),
+      GoRoute(
+        path: '/staff-form',
+        builder: (context, state) {
+          final staff = state.extra as StaffModel?;
+          return StaffFormScreen(staff: staff);
+        },
+      ),
     ],
     errorBuilder: (_, __) => const Scaffold(
       body: Center(child: Text('Page not found')),

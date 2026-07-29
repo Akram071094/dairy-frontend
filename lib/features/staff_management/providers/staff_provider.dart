@@ -77,22 +77,10 @@ class StaffProvider extends ChangeNotifier {
     }
   }
 
-  Future<String?> inviteStaff({
-    required String email,
-    String? firstName,
-    String? lastName,
-    String? phone,
-    String? roleId,
-  }) async {
+  Future<String?> inviteStaff(UserCreateRequest request) async {
     _setError(null);
     try {
-      final staff = await _staffService.inviteStaff(
-        email: email,
-        firstName: firstName,
-        lastName: lastName,
-        phone: phone,
-        roleId: roleId,
-      );
+      final staff = await _staffService.inviteStaff(request);
       _staffList.insert(0, staff);
       notifyListeners();
       return null;
@@ -102,6 +90,21 @@ class StaffProvider extends ChangeNotifier {
       return e.message;
     } catch (_) {
       return 'Unable to send invitation';
+    }
+  }
+
+  Future<String?> updateStaff(String id, Map<String, dynamic> data) async {
+    _setError(null);
+    try {
+      final staff = await _staffService.updateStaff(id, data);
+      final idx = _staffList.indexWhere((s) => s.id == id);
+      if (idx >= 0) _staffList[idx] = staff;
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to update staff';
     }
   }
 
@@ -140,6 +143,33 @@ class StaffProvider extends ChangeNotifier {
       return e.message;
     } catch (_) {
       return 'Unable to remove role';
+    }
+  }
+
+  Future<String?> deactivateStaff(String id) async {
+    try {
+      await _staffService.deactivateStaff(id);
+      final idx = _staffList.indexWhere((s) => s.id == id);
+      if (idx >= 0) {
+        _staffList[idx] = StaffModel(
+          id: _staffList[idx].id,
+          email: _staffList[idx].email,
+          firstName: _staffList[idx].firstName,
+          lastName: _staffList[idx].lastName,
+          phone: _staffList[idx].phone,
+          avatarUrl: _staffList[idx].avatarUrl,
+          status: 'inactive',
+          role: _staffList[idx].role,
+          lastLoginAt: _staffList[idx].lastLoginAt,
+          createdAt: _staffList[idx].createdAt,
+        );
+        notifyListeners();
+      }
+      return null;
+    } on ApiException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Unable to deactivate staff';
     }
   }
 }
