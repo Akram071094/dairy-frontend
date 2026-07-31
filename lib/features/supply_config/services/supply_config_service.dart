@@ -7,111 +7,149 @@ class SupplyConfigService {
   final ApiClient _client;
   SupplyConfigService({required ApiClient apiClient}) : _client = apiClient;
 
-  static const _base = '/api/v1/supply-config';
+  static const _retailersBase = '/api/v1/retailers';
 
-  Future<SupplyConfiguration> getSupplyConfig(String retailerId) async {
+  // ---------------------------------------------------------------------------
+  // Supply Configuration
+  // ---------------------------------------------------------------------------
+
+  Future<SupplyConfiguration> getSupplyConfiguration(String retailerId) async {
     try {
-      final response = await _client.get('$_base/$retailerId');
-      final data = response.data;
-      if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return SupplyConfiguration.fromJson(data['data'] as Map<String, dynamic>);
+      final response = await _client.get('$_retailersBase/$retailerId/supply-configuration');
+      return SupplyConfiguration.fromJson(_unwrap(response.data));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<SupplyConfiguration> createSupplyConfiguration(
+      String retailerId, SupplyConfigurationCreateRequest req) async {
+    try {
+      final response =
+          await _client.post('$_retailersBase/$retailerId/supply-configuration', data: req.toJson());
+      return SupplyConfiguration.fromJson(_unwrap(response.data));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<SupplyConfiguration> updateSupplyConfiguration(
+      String retailerId, Map<String, dynamic> data) async {
+    try {
+      final response =
+          await _client.patch('$_retailersBase/$retailerId/supply-configuration', data: data);
+      return SupplyConfiguration.fromJson(_unwrap(response.data));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Standing Orders
+  // ---------------------------------------------------------------------------
+
+  Future<List<StandingOrder>> listStandingOrders(
+    String retailerId, {
+    String? status,
+    String? deliverySession,
+    int page = 1,
+    int perPage = 50,
+  }) async {
+    try {
+      final params = <String, dynamic>{
+        'page': page,
+        'per_page': perPage,
+      };
+      if (status != null && status.isNotEmpty) params['status'] = status;
+      if (deliverySession != null && deliverySession.isNotEmpty) {
+        params['delivery_session'] = deliverySession;
       }
-      return SupplyConfiguration.fromJson(data as Map<String, dynamic>);
+      final response = await _client.get('$_retailersBase/$retailerId/standing-orders',
+          queryParameters: params);
+      return _unwrapList(response.data)
+          .map((e) => StandingOrder.fromJson(e as Map<String, dynamic>))
+          .toList();
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<SupplyConfiguration> createSupplyConfig(String retailerId, SupplyConfigCreateRequest req) async {
+  Future<StandingOrder> createStandingOrder(
+      String retailerId, StandingOrderCreateRequest req) async {
     try {
-      final response = await _client.post('$_base/$retailerId', data: req.toJson());
-      final data = response.data;
-      if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return SupplyConfiguration.fromJson(data['data'] as Map<String, dynamic>);
+      final response =
+          await _client.post('$_retailersBase/$retailerId/standing-orders', data: req.toJson());
+      return StandingOrder.fromJson(_unwrap(response.data));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<StandingOrder> updateStandingOrder(String orderId, Map<String, dynamic> data) async {
+    try {
+      final response = await _client.patch('/api/v1/standing-orders/$orderId', data: data);
+      return StandingOrder.fromJson(_unwrap(response.data));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<void> deleteStandingOrder(String orderId) async {
+    try {
+      await _client.delete('/api/v1/standing-orders/$orderId');
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<StandingOrderLifecycle> suspendStandingOrder(String orderId, String reason) async {
+    try {
+      final response = await _client.post('/api/v1/standing-orders/$orderId/suspend',
+          data: OrderActionRequest(reason: reason).toJson());
+      return StandingOrderLifecycle.fromJson(_unwrap(response.data));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<StandingOrderLifecycle> resumeStandingOrder(String orderId) async {
+    try {
+      final response = await _client.post('/api/v1/standing-orders/$orderId/resume');
+      return StandingOrderLifecycle.fromJson(_unwrap(response.data));
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Daily Orders
+  // ---------------------------------------------------------------------------
+
+  Future<List<DailyOrder>> listDailyOrders(
+    String retailerId, {
+    String? status,
+    DateTime? orderDate,
+    String? source,
+    int page = 1,
+    int perPage = 50,
+  }) async {
+    try {
+      final params = <String, dynamic>{
+        'page': page,
+        'per_page': perPage,
+      };
+      if (status != null && status.isNotEmpty) params['status'] = status;
+      if (orderDate != null) {
+        final d = orderDate;
+        params['order_date'] =
+            '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
       }
-      return SupplyConfiguration.fromJson(data as Map<String, dynamic>);
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<void> updateSupplyConfig(String retailerId, Map<String, dynamic> data) async {
-    try {
-      await _client.patch('$_base/$retailerId', data: data);
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<List<StandingOrder>> getStandingOrders(String retailerId) async {
-    try {
-      final response = await _client.get('$_base/$retailerId/standing-orders');
-      final data = response.data;
-      final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
-      return list.map((e) => StandingOrder.fromJson(e as Map<String, dynamic>)).toList();
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<StandingOrder> createStandingOrder(String retailerId, StandingOrderCreateRequest req) async {
-    try {
-      final response = await _client.post('$_base/$retailerId/standing-orders', data: req.toJson());
-      final data = response.data;
-      if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return StandingOrder.fromJson(data['data'] as Map<String, dynamic>);
-      }
-      return StandingOrder.fromJson(data as Map<String, dynamic>);
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<StandingOrder> updateStandingOrder(String id, Map<String, dynamic> data) async {
-    try {
-      final response = await _client.patch('/api/v1/standing-orders/$id', data: data);
-      final resData = response.data;
-      if (resData is Map<String, dynamic> && resData.containsKey('data')) {
-        return StandingOrder.fromJson(resData['data'] as Map<String, dynamic>);
-      }
-      return StandingOrder.fromJson(resData as Map<String, dynamic>);
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<void> deleteStandingOrder(String id) async {
-    try {
-      await _client.delete('/api/v1/standing-orders/$id');
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<void> suspendStandingOrder(String id) async {
-    try {
-      await _client.post('/api/v1/standing-orders/$id/suspend');
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<void> resumeStandingOrder(String id) async {
-    try {
-      await _client.post('/api/v1/standing-orders/$id/resume');
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<List<DailyOrder>> getDailyOrders(String retailerId, {DateTime? date}) async {
-    try {
-      final queryParameters = <String, dynamic>{};
-      if (date != null) queryParameters['date'] = date.toIso8601String().split('T').first;
-      final response = await _client.get('$_base/$retailerId/daily-orders', queryParameters: queryParameters);
-      final data = response.data;
-      final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
-      return list.map((e) => DailyOrder.fromJson(e as Map<String, dynamic>)).toList();
+      if (source != null && source.isNotEmpty) params['source'] = source;
+      final response = await _client.get('$_retailersBase/$retailerId/daily-orders',
+          queryParameters: params);
+      return _unwrapList(response.data)
+          .map((e) => DailyOrder.fromJson(e as Map<String, dynamic>))
+          .toList();
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -119,34 +157,70 @@ class SupplyConfigService {
 
   Future<DailyOrder> createDailyOrder(String retailerId, DailyOrderCreateRequest req) async {
     try {
-      final response = await _client.post('$_base/$retailerId/daily-orders', data: req.toJson());
-      final data = response.data;
-      if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return DailyOrder.fromJson(data['data'] as Map<String, dynamic>);
-      }
-      return DailyOrder.fromJson(data as Map<String, dynamic>);
+      final response =
+          await _client.post('$_retailersBase/$retailerId/daily-orders', data: req.toJson());
+      return DailyOrder.fromJson(_unwrap(response.data));
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<void> confirmDailyOrder(String id) async {
+  Future<DailyOrderLifecycle> confirmDailyOrder(String orderId) async {
     try {
-      await _client.post('/api/v1/daily-orders/$id/confirm');
+      final response = await _client.post('/api/v1/daily-orders/$orderId/confirm');
+      return DailyOrderLifecycle.fromJson(_unwrap(response.data));
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<void> cancelDailyOrder(String id) async {
+  Future<DailyOrderLifecycle> cancelDailyOrder(String orderId, String reason) async {
     try {
-      await _client.post('/api/v1/daily-orders/$id/cancel');
+      final response = await _client.post('/api/v1/daily-orders/$orderId/cancel',
+          data: OrderActionRequest(reason: reason).toJson());
+      return DailyOrderLifecycle.fromJson(_unwrap(response.data));
     } on DioException catch (e) {
       throw _handleError(e);
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Supply History
+  // ---------------------------------------------------------------------------
+
+  Future<List<SupplyHistory>> listSupplyHistory(String retailerId, {String? changeType}) async {
+    try {
+      final params = <String, dynamic>{};
+      if (changeType != null && changeType.isNotEmpty) params['change_type'] = changeType;
+      final response = await _client.get('$_retailersBase/$retailerId/supply-history',
+          queryParameters: params.isNotEmpty ? params : null);
+      return _unwrapList(response.data)
+          .map((e) => SupplyHistory.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
+
+  Map<String, dynamic> _unwrap(dynamic data) {
+    if (data is Map && data['data'] is Map<String, dynamic>) {
+      return data['data'] as Map<String, dynamic>;
+    }
+    return (data is Map<String, dynamic>) ? data : <String, dynamic>{};
+  }
+
+  List<dynamic> _unwrapList(dynamic data) {
+    if (data is List) return data;
+    if (data is Map && data['data'] is List) return data['data'] as List;
+    return const [];
   }
 
   ApiException _handleError(DioException e) {
+    if (e.error is ApiException) return e.error as ApiException;
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.sendTimeout ||
         e.type == DioExceptionType.receiveTimeout) {
@@ -175,7 +249,7 @@ class SupplyConfigService {
           return ApiException(message: message, statusCode: statusCode);
       }
     }
-    return ApiException(message: e.message ?? 'An unexpected error occurred');
+    return ApiException(message: e.message ?? 'Unable to reach the server. Please check your connection and try again.');
   }
 
   String _extractMessage(dynamic data) {
@@ -184,6 +258,6 @@ class SupplyConfigService {
       if (data['message'] != null) return data['message'].toString();
       if (data['error'] != null) return data['error'].toString();
     }
-    return 'An unexpected error occurred';
+    return 'Unable to reach the server. Please check your connection and try again.';
   }
 }

@@ -8,6 +8,7 @@ import 'package:dairy_frontend/features/retailers/screens/widgets/address_form_d
 import 'package:dairy_frontend/features/retailers/screens/widgets/credit_profile_form_dialog.dart';
 import 'package:dairy_frontend/features/retailers/screens/widgets/delivery_preferences_form_dialog.dart';
 import 'package:dairy_frontend/features/retailers/screens/widgets/collection_preferences_form_dialog.dart';
+import 'package:dairy_frontend/features/supply_config/screens/supply_config_screen.dart';
 
 class RetailerDetailsScreen extends StatefulWidget {
   final String retailerId;
@@ -55,6 +56,8 @@ class _RetailerDetailsScreenState extends State<RetailerDetailsScreen> {
                     _tabButton('Addresses', 2),
                     const SizedBox(width: 4),
                     _tabButton('Preferences', 3),
+                    const SizedBox(width: 4),
+                    _tabButton('Supply', 4),
                   ],
                 ),
               ),
@@ -193,6 +196,7 @@ class _RetailerDetailsScreenState extends State<RetailerDetailsScreen> {
       case 1: return _buildContactsTab(provider, ws);
       case 2: return _buildAddressesTab(provider, ws);
       case 3: return _buildPreferencesTab(provider, ws);
+      case 4: return SupplyConfigTab(retailerId: ws.retailer.id);
       default: return _buildOverviewTab(provider, ws);
     }
   }

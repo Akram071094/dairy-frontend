@@ -14,6 +14,8 @@ import 'features/retailers/providers/retailer_provider.dart';
 import 'features/retailers/services/retailer_service.dart';
 import 'features/products/providers/product_provider.dart';
 import 'features/products/services/product_service.dart';
+import 'features/supply_config/providers/supply_config_provider.dart';
+import 'features/supply_config/services/supply_config_service.dart';
 import 'core/constants/app_constants.dart';
 
 void main() async {
@@ -49,6 +51,11 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => ProductProvider(
             productService: ProductService(apiClient: apiClient),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => SupplyConfigProvider(
+            supplyConfigService: SupplyConfigService(apiClient: apiClient),
           ),
         ),
       ],
