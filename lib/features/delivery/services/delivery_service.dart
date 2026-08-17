@@ -7,11 +7,12 @@ class DeliveryService {
   final ApiClient _client;
   DeliveryService({required ApiClient apiClient}) : _client = apiClient;
 
-  static const _base = '/api/v1/delivery';
+  static const _base = '/api/v1/assignments';
 
   Future<ManifestAssignment> assignManifest(String manifestId, String staffId) async {
     try {
-      final response = await _client.post('$_base/manifests/$manifestId/assign', data: {
+      final response = await _client.post('$_base/assign', data: {
+        'manifest_id': manifestId,
         'staff_id': staffId,
       });
       final data = response.data;
@@ -26,7 +27,7 @@ class DeliveryService {
 
   Future<void> reassignStaff(String assignmentId, String newStaffId) async {
     try {
-      await _client.post('$_base/assignments/$assignmentId/reassign', data: {
+      await _client.post('$_base/$assignmentId/reassign', data: {
         'staff_id': newStaffId,
       });
     } on DioException catch (e) {
@@ -36,7 +37,7 @@ class DeliveryService {
 
   Future<void> acceptAssignment(String id) async {
     try {
-      await _client.post('$_base/assignments/$id/accept');
+      await _client.post('$_base/$id/accept');
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -46,7 +47,15 @@ class DeliveryService {
     try {
       final data = <String, dynamic>{};
       if (reason != null) data['reason'] = reason;
-      await _client.post('$_base/assignments/$id/reject', data: data);
+      await _client.post('$_base/$id/reject', data: data);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<void> cancelAssignment(String id, {required String reason}) async {
+    try {
+      await _client.post('$_base/$id/cancel', data: {'reason': reason});
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -54,7 +63,7 @@ class DeliveryService {
 
   Future<void> startAssignment(String id) async {
     try {
-      await _client.post('$_base/assignments/$id/start');
+      await _client.post('$_base/$id/start');
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -62,7 +71,7 @@ class DeliveryService {
 
   Future<void> completeAssignment(String id) async {
     try {
-      await _client.post('$_base/assignments/$id/complete');
+      await _client.post('$_base/$id/complete');
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -70,7 +79,7 @@ class DeliveryService {
 
   Future<ManifestAssignment> getAssignment(String id) async {
     try {
-      final response = await _client.get('$_base/assignments/$id');
+      final response = await _client.get('$_base/$id');
       final data = response.data;
       if (data is Map<String, dynamic> && data.containsKey('data')) {
         return ManifestAssignment.fromJson(data['data'] as Map<String, dynamic>);
@@ -81,9 +90,20 @@ class DeliveryService {
     }
   }
 
-  Future<List<ManifestAssignment>> getMyAssignments() async {
+  Future<List<ManifestAssignment>> getMyAssignments({
+    String? status,
+    String? session,
+    int page = 1,
+    int perPage = 20,
+  }) async {
     try {
-      final response = await _client.get('$_base/assignments/my');
+      final queryParameters = <String, dynamic>{
+        'page': page,
+        'per_page': perPage,
+      };
+      if (status != null) queryParameters['assignment_status'] = status;
+      if (session != null) queryParameters['delivery_session'] = session;
+      final response = await _client.get('$_base/my', queryParameters: queryParameters);
       final data = response.data;
       final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
       return list.map((e) => ManifestAssignment.fromJson(e as Map<String, dynamic>)).toList();
@@ -92,12 +112,20 @@ class DeliveryService {
     }
   }
 
-  Future<List<ManifestAssignment>> getAssignments({int? page, int? limit}) async {
+  Future<List<ManifestAssignment>> getAssignments({
+    String? status,
+    String? session,
+    int page = 1,
+    int perPage = 20,
+  }) async {
     try {
-      final queryParameters = <String, dynamic>{};
-      if (page != null) queryParameters['page'] = page;
-      if (limit != null) queryParameters['limit'] = limit;
-      final response = await _client.get('$_base/assignments', queryParameters: queryParameters);
+      final queryParameters = <String, dynamic>{
+        'page': page,
+        'per_page': perPage,
+      };
+      if (status != null) queryParameters['assignment_status'] = status;
+      if (session != null) queryParameters['delivery_session'] = session;
+      final response = await _client.get(_base, queryParameters: queryParameters);
       final data = response.data;
       final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
       return list.map((e) => ManifestAssignment.fromJson(e as Map<String, dynamic>)).toList();
@@ -108,7 +136,7 @@ class DeliveryService {
 
   Future<List<AssignmentHistory>> getAssignmentHistory(String id) async {
     try {
-      final response = await _client.get('$_base/assignments/$id/history');
+      final response = await _client.get('$_base/$id/history');
       final data = response.data;
       final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
       return list.map((e) => AssignmentHistory.fromJson(e as Map<String, dynamic>)).toList();
@@ -119,7 +147,7 @@ class DeliveryService {
 
   Future<List<AssignmentActivity>> getAssignmentActivity(String id) async {
     try {
-      final response = await _client.get('$_base/assignments/$id/activity');
+      final response = await _client.get('$_base/$id/activity');
       final data = response.data;
       final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
       return list.map((e) => AssignmentActivity.fromJson(e as Map<String, dynamic>)).toList();

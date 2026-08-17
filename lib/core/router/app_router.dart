@@ -26,6 +26,7 @@ import '../../features/retailers/screens/retailer_details_screen.dart';
 import '../../features/daily_supply_planning/screens/planning_batch_detail_screen.dart';
 import '../../features/daily_supply_planning/screens/planning_batch_list_screen.dart';
 import '../../features/recommendations/screens/recommendations_screen.dart';
+import '../../features/delivery/screens/assignment_list_screen.dart';
 
 class AppRouter {
   AppRouter._();
@@ -53,6 +54,7 @@ class AppRouter {
   static const String retailers = '/retailers';
   static const String recommendations = '/recommendations';
   static const String planning = '/planning';
+  static const String assignments = '/assignments';
 
   static final GoRouter router = GoRouter(
     initialLocation: splash,
@@ -145,6 +147,10 @@ class AppRouter {
       GoRoute(
         path: planning,
         builder: (_, __) => const PlanningBatchListScreen(),
+      ),
+      GoRoute(
+        path: assignments,
+        builder: (_, __) => const AssignmentListScreen(),
       ),
     ],
     errorBuilder: (_, __) => const Scaffold(
