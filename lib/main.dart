@@ -20,6 +20,8 @@ import 'features/daily_supply_planning/providers/daily_supply_planning_provider.
 import 'features/daily_supply_planning/services/planning_service.dart';
 import 'features/recommendations/providers/recommendation_provider.dart';
 import 'features/recommendations/services/recommendation_service.dart';
+import 'features/inventory/providers/inventory_provider.dart';
+import 'features/inventory/services/inventory_service.dart';
 import 'core/constants/api_constants.dart';
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
@@ -80,6 +82,11 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => RecommendationProvider(
             service: RecommendationService(apiClient: dairyAiClient),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => InventoryProvider(
+            service: InventoryService(apiClient: apiClient),
           ),
         ),
       ],

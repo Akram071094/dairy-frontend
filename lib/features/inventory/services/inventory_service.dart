@@ -22,12 +22,14 @@ class InventoryService {
     }
   }
 
-  Future<List<Inventory>> getInventoryList({int? page, int? limit, String? search}) async {
+  Future<List<Inventory>> getInventoryList({int page = 1, int limit = 20, String? categoryId, bool? lowStock}) async {
     try {
-      final queryParameters = <String, dynamic>{};
-      if (page != null) queryParameters['page'] = page;
-      if (limit != null) queryParameters['limit'] = limit;
-      if (search != null) queryParameters['search'] = search;
+      final queryParameters = <String, dynamic>{
+        'page': page,
+        'limit': limit,
+      };
+      if (categoryId != null) queryParameters['category_id'] = categoryId;
+      if (lowStock != null) queryParameters['low_stock'] = lowStock;
       final response = await _client.get(_base, queryParameters: queryParameters);
       final data = response.data;
       final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
@@ -37,9 +39,9 @@ class InventoryService {
     }
   }
 
-  Future<void> addOpeningStock(Map<String, dynamic> data) async {
+  Future<void> recordOpeningStock(Map<String, dynamic> data) async {
     try {
-      await _client.post('$_base/opening-stock', data: data);
+      await _client.post('$_base/opening', data: data);
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -63,7 +65,7 @@ class InventoryService {
 
   Future<void> recordReturn(Map<String, dynamic> data) async {
     try {
-      await _client.post('$_base/returns', data: data);
+      await _client.post('$_base/return', data: data);
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -71,17 +73,18 @@ class InventoryService {
 
   Future<void> adjustStock(String skuId, Map<String, dynamic> data) async {
     try {
-      await _client.patch('$_base/$skuId/adjust', data: data);
+      await _client.post('$_base/$skuId/adjust', data: data);
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<List<StockMovement>> getStockMovements(String skuId, {int? page, int? limit}) async {
+  Future<List<StockMovement>> getStockMovements(String skuId, {int page = 1, int limit = 20}) async {
     try {
-      final queryParameters = <String, dynamic>{};
-      if (page != null) queryParameters['page'] = page;
-      if (limit != null) queryParameters['limit'] = limit;
+      final queryParameters = <String, dynamic>{
+        'page': page,
+        'limit': limit,
+      };
       final response = await _client.get('$_base/$skuId/movements', queryParameters: queryParameters);
       final data = response.data;
       final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
@@ -104,9 +107,13 @@ class InventoryService {
     }
   }
 
-  Future<List<Inventory>> getLowStock() async {
+  Future<List<Inventory>> getLowStock({int page = 1, int limit = 20}) async {
     try {
-      final response = await _client.get('$_base/low-stock');
+      final queryParameters = <String, dynamic>{
+        'page': page,
+        'limit': limit,
+      };
+      final response = await _client.get('$_base/low-stock', queryParameters: queryParameters);
       final data = response.data;
       final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
       return list.map((e) => Inventory.fromJson(e as Map<String, dynamic>)).toList();
