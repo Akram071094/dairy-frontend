@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
-import 'package:dairy_frontend/core/theme/app_colors.dart';
 import 'package:dairy_frontend/features/auth/providers/auth_provider.dart';
-import 'package:dairy_frontend/features/staff_management/widgets/staff_list_sheet.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -13,7 +11,6 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  String? _selectedModule = 'Collections';
 
   @override
   Widget build(BuildContext context) {
@@ -21,11 +18,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final userName = authProvider.currentUser?.firstName ?? 'Second';
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1513), // Very dark background
+      backgroundColor: const Color(0xFF0F1513),
       body: SafeArea(
         child: Column(
           children: [
-            // Top App Bar Area
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Row(
@@ -39,20 +35,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           color: const Color(0xFF2E9E5B),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(
-                          Icons.agriculture_rounded,
-                          color: Colors.white,
-                          size: 24,
-                        ),
+                        child: const Icon(Icons.agriculture_rounded, color: Colors.white, size: 24),
                       ),
                       const SizedBox(width: 12),
                       const Text(
                         'Zheng',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -68,11 +56,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         const SizedBox(width: 6),
                         Text(
                           userName.isNotEmpty ? userName : 'Second',
-                          style: const TextStyle(
-                            color: Color(0xFF2E9E5B),
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
+                          style: const TextStyle(color: Color(0xFF2E9E5B), fontWeight: FontWeight.w600, fontSize: 14),
                         ),
                       ],
                     ),
@@ -80,7 +64,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
             ),
-
             Expanded(
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
@@ -89,32 +72,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 10),
-                    // MODULES Header
                     Row(
                       children: [
                         Container(
                           width: 4,
                           height: 16,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF5A8066),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+                          decoration: BoxDecoration(color: const Color(0xFF5A8066), borderRadius: BorderRadius.circular(2)),
                         ),
                         const SizedBox(width: 8),
                         const Text(
                           'MODULES',
-                          style: TextStyle(
-                            color: Color(0xFF7A9386),
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                          ),
+                          style: TextStyle(color: Color(0xFF7A9386), fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2),
                         ),
                       ],
                     ),
                     const SizedBox(height: 20),
-
-                    // Grid
                     GridView.count(
                       crossAxisCount: 2,
                       shrinkWrap: true,
@@ -152,6 +124,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           isPlanning: true,
                         ),
                         _buildModuleCard(
+                          title: 'Execution',
+                          itemCount: 3,
+                          icon: Icons.play_circle_outline_rounded,
+                          isExecution: true,
+                        ),
+                        _buildModuleCard(
                           title: 'Collections',
                           itemCount: 3,
                           icon: Icons.payments_rounded,
@@ -165,35 +143,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ),
                       ],
                     ),
-
-                    // Collections is just a normal card now, expanding section removed.
-                    
-                    // Staff Module (Full Width)
                     _buildModuleCard(
                       title: 'Staff',
                       itemCount: 3,
                       icon: Icons.people_rounded,
                       isFullWidth: true,
                     ),
-
                     const SizedBox(height: 30),
                   ],
                 ),
               ),
             ),
-            
-            // Bottom Area
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Row(
                 children: [
-                  const Text(
-                    'Zheng v1.0.0',
-                    style: TextStyle(
-                      color: Color(0xFF5A6F62),
-                      fontSize: 12,
-                    ),
-                  ),
+                  const Text('Zheng v1.0.0', style: TextStyle(color: Color(0xFF5A6F62), fontSize: 12)),
                   const SizedBox(width: 16),
                   GestureDetector(
                     onTap: () async {
@@ -212,13 +177,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         children: [
                           Icon(Icons.logout_rounded, color: Color(0xFF5A8066), size: 14),
                           SizedBox(width: 6),
-                          Text(
-                            'Logout',
-                            style: TextStyle(
-                              color: Color(0xFF5A8066),
-                              fontSize: 12,
-                            ),
-                          ),
+                          Text('Logout', style: TextStyle(color: Color(0xFF5A8066), fontSize: 12)),
                         ],
                       ),
                     ),
@@ -244,12 +203,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           SizedBox(width: 8),
                           Text(
                             'M I A',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 2,
-                            ),
+                            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 2),
                           ),
                         ],
                       ),
@@ -264,44 +218,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _buildExpandedItem(String title, {bool isLast = false}) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF5A8066),
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Text(
-                title,
-                style: const TextStyle(
-                  color: Color(0xFFD4E2DB),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const Spacer(),
-              const Icon(Icons.chevron_right_rounded, color: Color(0xFF5A6F62), size: 20),
-            ],
-          ),
-        ),
-        if (!isLast)
-          const Padding(
-            padding: EdgeInsets.only(left: 44, right: 20),
-            child: Divider(color: Color(0xFF1A241F), height: 1),
-          ),
-      ],
-    );
-  }
-
   Widget _buildModuleCard({
     required String title,
     required int itemCount,
@@ -311,6 +227,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     bool isStub = false,
     bool isRecommendations = false,
     bool isPlanning = false,
+    bool isExecution = false,
   }) {
     return GestureDetector(
       onTap: () {
@@ -318,6 +235,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
           context.push('/recommendations');
         } else if (isPlanning) {
           context.push('/planning');
+        } else if (isExecution) {
+          context.push('/execution');
         } else {
           final encodedTitle = Uri.encodeQueryComponent(title);
           context.push('/module-hub?title=$encodedTitle&isStub=$isStub');
@@ -352,11 +271,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 12),
             Text(
               title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
             Container(

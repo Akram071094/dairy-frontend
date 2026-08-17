@@ -9,74 +9,98 @@ class ExecutionService {
 
   static const _base = '/api/v1/execution';
 
-  Future<SupplyExecution> startExecution(String assignmentId) async {
+  Future<Execution> startExecution(String manifestId, {String? deliverySession}) async {
     try {
       final response = await _client.post('$_base/start', data: {
-        'assignment_id': assignmentId,
+        'manifest_id': manifestId,
+        if (deliverySession != null) 'delivery_session': deliverySession,
       });
       final data = response.data;
       if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return SupplyExecution.fromJson(data['data'] as Map<String, dynamic>);
+        return Execution.fromJson(data['data'] as Map<String, dynamic>);
       }
-      return SupplyExecution.fromJson(data as Map<String, dynamic>);
+      return Execution.fromJson(data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<void> completeExecution(String id) async {
+  Future<Execution> completeExecution(String executionId) async {
     try {
-      await _client.post('$_base/executions/$id/complete');
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<SupplyExecution> getExecution(String id) async {
-    try {
-      final response = await _client.get('$_base/executions/$id');
+      final response = await _client.post('$_base/$executionId/complete');
       final data = response.data;
       if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return SupplyExecution.fromJson(data['data'] as Map<String, dynamic>);
+        return Execution.fromJson(data['data'] as Map<String, dynamic>);
       }
-      return SupplyExecution.fromJson(data as Map<String, dynamic>);
+      return Execution.fromJson(data as Map<String, dynamic>);
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<List<SupplyExecution>> getMyExecutions() async {
+  Future<Map<String, dynamic>> getMyExecution() async {
     try {
-      final response = await _client.get('$_base/executions/my');
+      final response = await _client.get('$_base/my');
+      final data = response.data;
+      if (data is Map<String, dynamic> && data.containsKey('data')) {
+        return data['data'] as Map<String, dynamic>;
+      }
+      return data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<Execution> getExecution(String executionId) async {
+    try {
+      final response = await _client.get('$_base/$executionId');
+      final data = response.data;
+      if (data is Map<String, dynamic> && data.containsKey('data')) {
+        return Execution.fromJson(data['data'] as Map<String, dynamic>);
+      }
+      return Execution.fromJson(data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<ExecutionSummary> getExecutionSummary(String executionId) async {
+    try {
+      final response = await _client.get('$_base/$executionId/summary');
+      final data = response.data;
+      if (data is Map<String, dynamic> && data.containsKey('data')) {
+        return ExecutionSummary.fromJson(data['data'] as Map<String, dynamic>);
+      }
+      return ExecutionSummary.fromJson(data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<List<ExecutionVisit>> getVisits(String executionId, {String? status, int page = 1, int perPage = 20}) async {
+    try {
+      final queryParameters = <String, dynamic>{'page': page, 'per_page': perPage};
+      if (status != null) queryParameters['status'] = status;
+      final response = await _client.get('$_base/$executionId/visits', queryParameters: queryParameters);
       final data = response.data;
       final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
-      return list.map((e) => SupplyExecution.fromJson(e as Map<String, dynamic>)).toList();
+      return list.map((e) => ExecutionVisit.fromJson(e as Map<String, dynamic>)).toList();
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<RetailerVisit> startVisit(String executionId, String visitId) async {
+  Future<void> startVisit(String executionId, String visitId) async {
     try {
-      final response = await _client.post('$_base/executions/$executionId/visits/$visitId/start');
-      final data = response.data;
-      if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return RetailerVisit.fromJson(data['data'] as Map<String, dynamic>);
-      }
-      return RetailerVisit.fromJson(data as Map<String, dynamic>);
+      await _client.post('$_base/$executionId/visits/$visitId/start');
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<RetailerVisit> completeVisit(String executionId, String visitId, Map<String, dynamic> data) async {
+  Future<void> completeVisit(String executionId, String visitId) async {
     try {
-      final response = await _client.post('$_base/executions/$executionId/visits/$visitId/complete', data: data);
-      final resData = response.data;
-      if (resData is Map<String, dynamic> && resData.containsKey('data')) {
-        return RetailerVisit.fromJson(resData['data'] as Map<String, dynamic>);
-      }
-      return RetailerVisit.fromJson(resData as Map<String, dynamic>);
+      await _client.post('$_base/$executionId/visits/$visitId/complete');
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -84,82 +108,33 @@ class ExecutionService {
 
   Future<void> skipVisit(String executionId, String visitId, {String? reason}) async {
     try {
-      final data = <String, dynamic>{};
-      if (reason != null) data['reason'] = reason;
-      await _client.post('$_base/executions/$executionId/visits/$visitId/skip', data: data);
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<RetailerVisit> getVisit(String executionId, String visitId) async {
-    try {
-      final response = await _client.get('$_base/executions/$executionId/visits/$visitId');
-      final data = response.data;
-      if (data is Map<String, dynamic> && data.containsKey('data')) {
-        return RetailerVisit.fromJson(data['data'] as Map<String, dynamic>);
-      }
-      return RetailerVisit.fromJson(data as Map<String, dynamic>);
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<void> recordDelivery(String executionId, String visitId, List<Map<String, dynamic>> items) async {
-    try {
-      await _client.post('$_base/executions/$executionId/visits/$visitId/delivery', data: {
-        'items': items,
+      await _client.post('$_base/$executionId/visits/$visitId/skip', data: {
+        if (reason != null) 'reason': reason,
       });
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<void> recordAdditionalSale(String executionId, String visitId, List<Map<String, dynamic>> sales) async {
+  Future<void> recordDeliveredItems(String executionId, String visitId, Map<String, dynamic> data) async {
     try {
-      await _client.post('$_base/executions/$executionId/visits/$visitId/additional-sales', data: {
-        'sales': sales,
-      });
+      await _client.post('$_base/$executionId/visits/$visitId/items', data: data);
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<void> recordReturn(String executionId, String visitId, List<Map<String, dynamic>> returns) async {
+  Future<void> recordReturns(String executionId, String visitId, Map<String, dynamic> data) async {
     try {
-      await _client.post('$_base/executions/$executionId/visits/$visitId/returns', data: {
-        'returns': returns,
-      });
+      await _client.post('$_base/$executionId/visits/$visitId/returns', data: data);
     } on DioException catch (e) {
       throw _handleError(e);
     }
   }
 
-  Future<void> recordException(String executionId, String visitId, Map<String, dynamic> exception) async {
+  Future<void> recordException(String executionId, String visitId, Map<String, dynamic> data) async {
     try {
-      await _client.post('$_base/executions/$executionId/visits/$visitId/exceptions', data: exception);
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<Map<String, dynamic>> getExecutionSummary(String id) async {
-    try {
-      final response = await _client.get('$_base/executions/$id/summary');
-      return response.data is Map<String, dynamic>
-          ? response.data as Map<String, dynamic>
-          : <String, dynamic>{};
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<List<RetailerVisit>> getVisits(String executionId) async {
-    try {
-      final response = await _client.get('$_base/executions/$executionId/visits');
-      final data = response.data;
-      final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
-      return list.map((e) => RetailerVisit.fromJson(e as Map<String, dynamic>)).toList();
+      await _client.post('$_base/$executionId/visits/$visitId/exceptions', data: data);
     } on DioException catch (e) {
       throw _handleError(e);
     }

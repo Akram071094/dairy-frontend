@@ -1,14 +1,44 @@
-enum VisitStatus { pending, started, delivered, completed, skipped }
+enum ExecutionStatus { pending, inProgress, completed, cancelled }
+
+extension ExecutionStatusExtension on ExecutionStatus {
+  String get value {
+    switch (this) {
+      case ExecutionStatus.pending:
+        return 'pending';
+      case ExecutionStatus.inProgress:
+        return 'in_progress';
+      case ExecutionStatus.completed:
+        return 'completed';
+      case ExecutionStatus.cancelled:
+        return 'cancelled';
+    }
+  }
+
+  static ExecutionStatus fromString(String value) {
+    switch (value) {
+      case 'pending':
+        return ExecutionStatus.pending;
+      case 'in_progress':
+        return ExecutionStatus.inProgress;
+      case 'completed':
+        return ExecutionStatus.completed;
+      case 'cancelled':
+        return ExecutionStatus.cancelled;
+      default:
+        return ExecutionStatus.pending;
+    }
+  }
+}
+
+enum VisitStatus { pending, inProgress, completed, skipped }
 
 extension VisitStatusExtension on VisitStatus {
   String get value {
     switch (this) {
       case VisitStatus.pending:
         return 'pending';
-      case VisitStatus.started:
-        return 'started';
-      case VisitStatus.delivered:
-        return 'delivered';
+      case VisitStatus.inProgress:
+        return 'in_progress';
       case VisitStatus.completed:
         return 'completed';
       case VisitStatus.skipped:
@@ -20,10 +50,8 @@ extension VisitStatusExtension on VisitStatus {
     switch (value) {
       case 'pending':
         return VisitStatus.pending;
-      case 'started':
-        return VisitStatus.started;
-      case 'delivered':
-        return VisitStatus.delivered;
+      case 'in_progress':
+        return VisitStatus.inProgress;
       case 'completed':
         return VisitStatus.completed;
       case 'skipped':
@@ -34,454 +62,158 @@ extension VisitStatusExtension on VisitStatus {
   }
 }
 
-enum DeliveredItemStatus { delivered, partial }
-
-extension DeliveredItemStatusExtension on DeliveredItemStatus {
-  String get value {
-    switch (this) {
-      case DeliveredItemStatus.delivered:
-        return 'delivered';
-      case DeliveredItemStatus.partial:
-        return 'partial';
-    }
-  }
-
-  static DeliveredItemStatus fromString(String value) {
-    switch (value) {
-      case 'delivered':
-        return DeliveredItemStatus.delivered;
-      case 'partial':
-        return DeliveredItemStatus.partial;
-      default:
-        return DeliveredItemStatus.delivered;
-    }
-  }
-}
-
-enum ReturnReason { damaged, expired, wrongProduct, customerRejected, other }
-
-extension ReturnReasonExtension on ReturnReason {
-  String get value {
-    switch (this) {
-      case ReturnReason.damaged:
-        return 'damaged';
-      case ReturnReason.expired:
-        return 'expired';
-      case ReturnReason.wrongProduct:
-        return 'wrong_product';
-      case ReturnReason.customerRejected:
-        return 'customer_rejected';
-      case ReturnReason.other:
-        return 'other';
-    }
-  }
-
-  static ReturnReason fromString(String value) {
-    switch (value) {
-      case 'damaged':
-        return ReturnReason.damaged;
-      case 'expired':
-        return ReturnReason.expired;
-      case 'wrong_product':
-        return ReturnReason.wrongProduct;
-      case 'customer_rejected':
-        return ReturnReason.customerRejected;
-      case 'other':
-        return ReturnReason.other;
-      default:
-        return ReturnReason.other;
-    }
-  }
-}
-
-enum ExecutionExceptionSeverity { warning, error, critical }
-
-extension ExecutionExceptionSeverityExtension on ExecutionExceptionSeverity {
-  String get value {
-    switch (this) {
-      case ExecutionExceptionSeverity.warning:
-        return 'warning';
-      case ExecutionExceptionSeverity.error:
-        return 'error';
-      case ExecutionExceptionSeverity.critical:
-        return 'critical';
-    }
-  }
-
-  static ExecutionExceptionSeverity fromString(String value) {
-    switch (value) {
-      case 'warning':
-        return ExecutionExceptionSeverity.warning;
-      case 'error':
-        return ExecutionExceptionSeverity.error;
-      case 'critical':
-        return ExecutionExceptionSeverity.critical;
-      default:
-        return ExecutionExceptionSeverity.warning;
-    }
-  }
-}
-
-class SupplyExecution {
+class Execution {
   final String id;
   final String manifestId;
-  final String assignmentId;
+  final String driverId;
+  final String driverName;
+  final ExecutionStatus status;
+  final String deliverySession;
   final DateTime? manifestDate;
-  final String deliveryStaffId;
-  final String status;
-  final int totalRetailers;
-  final int completedRetailers;
-  final int skippedRetailers;
-  final int totalItems;
-  final double totalDeliveredQuantity;
-  final double totalReturnedQuantity;
-  final double totalAdditionalSales;
   final DateTime? startedAt;
+  final DateTime? completedAt;
+  final int totalVisits;
+  final int completedVisits;
+  final int skippedVisits;
+  final double totalRevenue;
+  final int totalReturns;
 
-  SupplyExecution({
+  Execution({
     required this.id,
     required this.manifestId,
-    required this.assignmentId,
+    this.driverId = '',
+    this.driverName = '',
+    this.status = ExecutionStatus.pending,
+    this.deliverySession = '',
     this.manifestDate,
-    required this.deliveryStaffId,
-    this.status = 'in_progress',
-    this.totalRetailers = 0,
-    this.completedRetailers = 0,
-    this.skippedRetailers = 0,
-    this.totalItems = 0,
-    this.totalDeliveredQuantity = 0,
-    this.totalReturnedQuantity = 0,
-    this.totalAdditionalSales = 0,
     this.startedAt,
+    this.completedAt,
+    this.totalVisits = 0,
+    this.completedVisits = 0,
+    this.skippedVisits = 0,
+    this.totalRevenue = 0,
+    this.totalReturns = 0,
   });
 
-  factory SupplyExecution.fromJson(Map<String, dynamic> json) {
-    return SupplyExecution(
+  factory Execution.fromJson(Map<String, dynamic> json) {
+    return Execution(
       id: json['id']?.toString() ?? '',
       manifestId: json['manifest_id']?.toString() ?? '',
-      assignmentId: json['assignment_id']?.toString() ?? '',
+      driverId: json['driver_id']?.toString() ?? '',
+      driverName: json['driver_name'] ?? '',
+      status: json['status'] != null
+          ? ExecutionStatusExtension.fromString(json['status'])
+          : ExecutionStatus.pending,
+      deliverySession: json['delivery_session'] ?? '',
       manifestDate: json['manifest_date'] != null
           ? DateTime.parse(json['manifest_date'])
           : null,
-      deliveryStaffId: json['delivery_staff_id']?.toString() ?? '',
-      status: json['status'] ?? 'in_progress',
-      totalRetailers: json['total_retailers'] ?? 0,
-      completedRetailers: json['completed_retailers'] ?? 0,
-      skippedRetailers: json['skipped_retailers'] ?? 0,
-      totalItems: json['total_items'] ?? 0,
-      totalDeliveredQuantity: (json['total_delivered_quantity'] ?? 0).toDouble(),
-      totalReturnedQuantity: (json['total_returned_quantity'] ?? 0).toDouble(),
-      totalAdditionalSales: (json['total_additional_sales'] ?? 0).toDouble(),
-      startedAt: json['started_at'] != null
-          ? DateTime.parse(json['started_at'])
-          : null,
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'manifest_id': manifestId,
-    'assignment_id': assignmentId,
-    if (manifestDate != null) 'manifest_date': manifestDate!.toIso8601String(),
-    'delivery_staff_id': deliveryStaffId,
-    'status': status,
-    'total_retailers': totalRetailers,
-    'completed_retailers': completedRetailers,
-    'skipped_retailers': skippedRetailers,
-    'total_items': totalItems,
-    'total_delivered_quantity': totalDeliveredQuantity,
-    'total_returned_quantity': totalReturnedQuantity,
-    'total_additional_sales': totalAdditionalSales,
-    if (startedAt != null) 'started_at': startedAt!.toIso8601String(),
-  };
-}
-
-class RetailerVisit {
-  final String id;
-  final String executionId;
-  final String retailerId;
-  final String retailerName;
-  final String deliverySession;
-  final String supplyModel;
-  final VisitStatus status;
-  final int visitOrder;
-  final int totalAssignedItems;
-  final int totalDeliveredItems;
-  final double totalDeliveredQuantity;
-  final double totalReturnedQuantity;
-  final double totalAdditionalAmount;
-  final String? specialInstructions;
-  final DateTime? startedAt;
-  final DateTime? completedAt;
-
-  RetailerVisit({
-    required this.id,
-    required this.executionId,
-    required this.retailerId,
-    this.retailerName = '',
-    this.deliverySession = 'morning',
-    this.supplyModel = '',
-    this.status = VisitStatus.pending,
-    this.visitOrder = 0,
-    this.totalAssignedItems = 0,
-    this.totalDeliveredItems = 0,
-    this.totalDeliveredQuantity = 0,
-    this.totalReturnedQuantity = 0,
-    this.totalAdditionalAmount = 0,
-    this.specialInstructions,
-    this.startedAt,
-    this.completedAt,
-  });
-
-  factory RetailerVisit.fromJson(Map<String, dynamic> json) {
-    return RetailerVisit(
-      id: json['id']?.toString() ?? '',
-      executionId: json['execution_id']?.toString() ?? '',
-      retailerId: json['retailer_id']?.toString() ?? '',
-      retailerName: json['retailer_name'] ?? '',
-      deliverySession: json['delivery_session'] ?? 'morning',
-      supplyModel: json['supply_model'] ?? '',
-      status: json['status'] != null
-          ? VisitStatusExtension.fromString(json['status'])
-          : VisitStatus.pending,
-      visitOrder: json['visit_order'] ?? 0,
-      totalAssignedItems: json['total_assigned_items'] ?? 0,
-      totalDeliveredItems: json['total_delivered_items'] ?? 0,
-      totalDeliveredQuantity: (json['total_delivered_quantity'] ?? 0).toDouble(),
-      totalReturnedQuantity: (json['total_returned_quantity'] ?? 0).toDouble(),
-      totalAdditionalAmount: (json['total_additional_amount'] ?? 0).toDouble(),
-      specialInstructions: json['special_instructions'],
       startedAt: json['started_at'] != null
           ? DateTime.parse(json['started_at'])
           : null,
       completedAt: json['completed_at'] != null
           ? DateTime.parse(json['completed_at'])
           : null,
+      totalVisits: json['total_visits'] ?? 0,
+      completedVisits: json['completed_visits'] ?? 0,
+      skippedVisits: json['skipped_visits'] ?? 0,
+      totalRevenue: (json['total_revenue'] ?? 0).toDouble(),
+      totalReturns: json['total_returns'] ?? 0,
     );
   }
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'execution_id': executionId,
-    'retailer_id': retailerId,
-    'retailer_name': retailerName,
-    'delivery_session': deliverySession,
-    'supply_model': supplyModel,
-    'status': status.value,
-    'visit_order': visitOrder,
-    'total_assigned_items': totalAssignedItems,
-    'total_delivered_items': totalDeliveredItems,
-    'total_delivered_quantity': totalDeliveredQuantity,
-    'total_returned_quantity': totalReturnedQuantity,
-    'total_additional_amount': totalAdditionalAmount,
-    if (specialInstructions != null) 'special_instructions': specialInstructions,
-    if (startedAt != null) 'started_at': startedAt!.toIso8601String(),
-    if (completedAt != null) 'completed_at': completedAt!.toIso8601String(),
-  };
 }
 
-class DeliveredItem {
+class ExecutionVisit {
   final String id;
-  final String manifestItemId;
-  final String skuId;
-  final String skuName;
-  final double assignedQuantity;
-  final double deliveredQuantity;
-  final double returnedQuantity;
-  final String unit;
-  final double unitPrice;
-  final double totalPrice;
-  final bool isPartial;
-  final String? shortSupplyReason;
-  final DeliveredItemStatus status;
-
-  DeliveredItem({
-    required this.id,
-    required this.manifestItemId,
-    required this.skuId,
-    this.skuName = '',
-    this.assignedQuantity = 0,
-    this.deliveredQuantity = 0,
-    this.returnedQuantity = 0,
-    this.unit = '',
-    this.unitPrice = 0,
-    this.totalPrice = 0,
-    this.isPartial = false,
-    this.shortSupplyReason,
-    this.status = DeliveredItemStatus.delivered,
-  });
-
-  factory DeliveredItem.fromJson(Map<String, dynamic> json) {
-    return DeliveredItem(
-      id: json['id']?.toString() ?? '',
-      manifestItemId: json['manifest_item_id']?.toString() ?? '',
-      skuId: json['sku_id']?.toString() ?? '',
-      skuName: json['sku_name'] ?? '',
-      assignedQuantity: (json['assigned_quantity'] ?? 0).toDouble(),
-      deliveredQuantity: (json['delivered_quantity'] ?? 0).toDouble(),
-      returnedQuantity: (json['returned_quantity'] ?? 0).toDouble(),
-      unit: json['unit'] ?? '',
-      unitPrice: (json['unit_price'] ?? 0).toDouble(),
-      totalPrice: (json['total_price'] ?? 0).toDouble(),
-      isPartial: json['is_partial'] ?? false,
-      shortSupplyReason: json['short_supply_reason'],
-      status: json['status'] != null
-          ? DeliveredItemStatusExtension.fromString(json['status'])
-          : DeliveredItemStatus.delivered,
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'manifest_item_id': manifestItemId,
-    'sku_id': skuId,
-    'sku_name': skuName,
-    'assigned_quantity': assignedQuantity,
-    'delivered_quantity': deliveredQuantity,
-    'returned_quantity': returnedQuantity,
-    'unit': unit,
-    'unit_price': unitPrice,
-    'total_price': totalPrice,
-    'is_partial': isPartial,
-    if (shortSupplyReason != null) 'short_supply_reason': shortSupplyReason,
-    'status': status.value,
-  };
-}
-
-class AdditionalSale {
-  final String id;
-  final String skuId;
-  final String skuName;
-  final double quantity;
-  final String unit;
-  final double unitPrice;
-  final double totalPrice;
+  final String executionId;
+  final String retailerId;
+  final String retailerName;
+  final VisitStatus status;
+  final int visitOrder;
+  final double? deliveredAmount;
+  final double? collectedAmount;
+  final int itemCount;
+  final int returnCount;
+  final DateTime? startedAt;
+  final DateTime? completedAt;
   final String? notes;
 
-  AdditionalSale({
+  ExecutionVisit({
     required this.id,
-    required this.skuId,
-    this.skuName = '',
-    this.quantity = 0,
-    this.unit = '',
-    this.unitPrice = 0,
-    this.totalPrice = 0,
+    required this.executionId,
+    this.retailerId = '',
+    this.retailerName = '',
+    this.status = VisitStatus.pending,
+    this.visitOrder = 0,
+    this.deliveredAmount,
+    this.collectedAmount,
+    this.itemCount = 0,
+    this.returnCount = 0,
+    this.startedAt,
+    this.completedAt,
     this.notes,
   });
 
-  factory AdditionalSale.fromJson(Map<String, dynamic> json) {
-    return AdditionalSale(
+  factory ExecutionVisit.fromJson(Map<String, dynamic> json) {
+    return ExecutionVisit(
       id: json['id']?.toString() ?? '',
-      skuId: json['sku_id']?.toString() ?? '',
-      skuName: json['sku_name'] ?? '',
-      quantity: (json['quantity'] ?? 0).toDouble(),
-      unit: json['unit'] ?? '',
-      unitPrice: (json['unit_price'] ?? 0).toDouble(),
-      totalPrice: (json['total_price'] ?? 0).toDouble(),
+      executionId: json['execution_id']?.toString() ?? '',
+      retailerId: json['retailer_id']?.toString() ?? '',
+      retailerName: json['retailer_name'] ?? '',
+      status: json['status'] != null
+          ? VisitStatusExtension.fromString(json['status'])
+          : VisitStatus.pending,
+      visitOrder: json['visit_order'] ?? 0,
+      deliveredAmount: json['delivered_amount'] != null
+          ? (json['delivered_amount']).toDouble()
+          : null,
+      collectedAmount: json['collected_amount'] != null
+          ? (json['collected_amount']).toDouble()
+          : null,
+      itemCount: json['item_count'] ?? 0,
+      returnCount: json['return_count'] ?? 0,
+      startedAt: json['started_at'] != null
+          ? DateTime.parse(json['started_at'])
+          : null,
+      completedAt: json['completed_at'] != null
+          ? DateTime.parse(json['completed_at'])
+          : null,
       notes: json['notes'],
     );
   }
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'sku_id': skuId,
-    'sku_name': skuName,
-    'quantity': quantity,
-    'unit': unit,
-    'unit_price': unitPrice,
-    'total_price': totalPrice,
-    if (notes != null) 'notes': notes,
-  };
 }
 
-class ReturnedItem {
-  final String id;
-  final String deliveredItemId;
-  final String skuId;
-  final String skuName;
-  final double quantity;
-  final String unit;
-  final ReturnReason? returnReason;
-  final String? returnNotes;
+class ExecutionSummary {
+  final int totalVisits;
+  final int completedVisits;
+  final int skippedVisits;
+  final int pendingVisits;
+  final double totalDelivered;
+  final double totalCollected;
+  final int totalReturns;
+  final int totalExceptions;
 
-  ReturnedItem({
-    required this.id,
-    required this.deliveredItemId,
-    required this.skuId,
-    this.skuName = '',
-    this.quantity = 0,
-    this.unit = '',
-    this.returnReason,
-    this.returnNotes,
+  ExecutionSummary({
+    this.totalVisits = 0,
+    this.completedVisits = 0,
+    this.skippedVisits = 0,
+    this.pendingVisits = 0,
+    this.totalDelivered = 0,
+    this.totalCollected = 0,
+    this.totalReturns = 0,
+    this.totalExceptions = 0,
   });
 
-  factory ReturnedItem.fromJson(Map<String, dynamic> json) {
-    return ReturnedItem(
-      id: json['id']?.toString() ?? '',
-      deliveredItemId: json['delivered_item_id']?.toString() ?? '',
-      skuId: json['sku_id']?.toString() ?? '',
-      skuName: json['sku_name'] ?? '',
-      quantity: (json['quantity'] ?? 0).toDouble(),
-      unit: json['unit'] ?? '',
-      returnReason: json['return_reason'] != null
-          ? ReturnReasonExtension.fromString(json['return_reason'])
-          : null,
-      returnNotes: json['return_notes'],
+  factory ExecutionSummary.fromJson(Map<String, dynamic> json) {
+    return ExecutionSummary(
+      totalVisits: json['total_visits'] ?? 0,
+      completedVisits: json['completed_visits'] ?? 0,
+      skippedVisits: json['skipped_visits'] ?? 0,
+      pendingVisits: json['pending_visits'] ?? 0,
+      totalDelivered: (json['total_delivered'] ?? 0).toDouble(),
+      totalCollected: (json['total_collected'] ?? 0).toDouble(),
+      totalReturns: json['total_returns'] ?? 0,
+      totalExceptions: json['total_exceptions'] ?? 0,
     );
   }
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'delivered_item_id': deliveredItemId,
-    'sku_id': skuId,
-    'sku_name': skuName,
-    'quantity': quantity,
-    'unit': unit,
-    if (returnReason != null) 'return_reason': returnReason!.value,
-    if (returnNotes != null) 'return_notes': returnNotes,
-  };
-}
-
-class DeliveryException {
-  final String id;
-  final String visitId;
-  final String exceptionType;
-  final ExecutionExceptionSeverity severity;
-  final String exceptionMessage;
-  final String? exceptionDetails;
-  final String status;
-
-  DeliveryException({
-    required this.id,
-    required this.visitId,
-    required this.exceptionType,
-    this.severity = ExecutionExceptionSeverity.warning,
-    required this.exceptionMessage,
-    this.exceptionDetails,
-    this.status = 'open',
-  });
-
-  factory DeliveryException.fromJson(Map<String, dynamic> json) {
-    return DeliveryException(
-      id: json['id']?.toString() ?? '',
-      visitId: json['visit_id']?.toString() ?? '',
-      exceptionType: json['exception_type'] ?? '',
-      severity: json['severity'] != null
-          ? ExecutionExceptionSeverityExtension.fromString(json['severity'])
-          : ExecutionExceptionSeverity.warning,
-      exceptionMessage: json['exception_message'] ?? '',
-      exceptionDetails: json['exception_details'],
-      status: json['status'] ?? 'open',
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'visit_id': visitId,
-    'exception_type': exceptionType,
-    'severity': severity.value,
-    'exception_message': exceptionMessage,
-    if (exceptionDetails != null) 'exception_details': exceptionDetails,
-    'status': status,
-  };
 }
