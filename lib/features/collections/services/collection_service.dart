@@ -7,11 +7,11 @@ class CollectionService {
   final ApiClient _client;
   CollectionService({required ApiClient apiClient}) : _client = apiClient;
 
-  static const _base = '/api/v1/collections';
+  static const _base = '/api/v1';
 
   Future<Collection> collectPayment(Map<String, dynamic> data) async {
     try {
-      final response = await _client.post(_base, data: data);
+      final response = await _client.post('$_base/collections/collect', data: data);
       final resData = response.data;
       if (resData is Map<String, dynamic> && resData.containsKey('data')) {
         return Collection.fromJson(resData['data'] as Map<String, dynamic>);
@@ -24,7 +24,7 @@ class CollectionService {
 
   Future<Collection> getCollection(String id) async {
     try {
-      final response = await _client.get('$_base/$id');
+      final response = await _client.get('$_base/collections/$id');
       final data = response.data;
       if (data is Map<String, dynamic> && data.containsKey('data')) {
         return Collection.fromJson(data['data'] as Map<String, dynamic>);
@@ -35,13 +35,20 @@ class CollectionService {
     }
   }
 
-  Future<List<Collection>> getCollections({int? page, int? limit, String? retailerId}) async {
+  Future<List<Collection>> getCollections({
+    String? retailerId,
+    String? status,
+    int page = 1,
+    int perPage = 20,
+  }) async {
     try {
-      final queryParameters = <String, dynamic>{};
-      if (page != null) queryParameters['page'] = page;
-      if (limit != null) queryParameters['limit'] = limit;
+      final queryParameters = <String, dynamic>{
+        'page': page,
+        'per_page': perPage,
+      };
       if (retailerId != null) queryParameters['retailer_id'] = retailerId;
-      final response = await _client.get(_base, queryParameters: queryParameters);
+      if (status != null) queryParameters['status'] = status;
+      final response = await _client.get('$_base/collections', queryParameters: queryParameters);
       final data = response.data;
       final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
       return list.map((e) => Collection.fromJson(e as Map<String, dynamic>)).toList();
@@ -50,14 +57,19 @@ class CollectionService {
     }
   }
 
-  Future<Collection> adjustCollection(String id, Map<String, dynamic> data) async {
+  Future<void> verifyCollection(String id) async {
     try {
-      final response = await _client.patch('$_base/$id', data: data);
-      final resData = response.data;
-      if (resData is Map<String, dynamic> && resData.containsKey('data')) {
-        return Collection.fromJson(resData['data'] as Map<String, dynamic>);
-      }
-      return Collection.fromJson(resData as Map<String, dynamic>);
+      await _client.post('$_base/collections/$id/verify');
+    } on DioException catch (e) {
+      throw _handleError(e);
+    }
+  }
+
+  Future<void> cancelCollection(String id, {String? reason}) async {
+    try {
+      await _client.post('$_base/collections/$id/cancel', data: {
+        if (reason != null) 'reason': reason,
+      });
     } on DioException catch (e) {
       throw _handleError(e);
     }
@@ -87,19 +99,6 @@ class CollectionService {
     }
   }
 
-  Future<Outstanding> adjustOutstanding(String id, Map<String, dynamic> data) async {
-    try {
-      final response = await _client.patch('$_base/outstanding/$id', data: data);
-      final resData = response.data;
-      if (resData is Map<String, dynamic> && resData.containsKey('data')) {
-        return Outstanding.fromJson(resData['data'] as Map<String, dynamic>);
-      }
-      return Outstanding.fromJson(resData as Map<String, dynamic>);
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
   Future<Credit> getCredit(String retailerId) async {
     try {
       final response = await _client.get('$_base/credit/$retailerId');
@@ -124,23 +123,11 @@ class CollectionService {
     }
   }
 
-  Future<Credit> adjustCredit(String id, Map<String, dynamic> data) async {
-    try {
-      final response = await _client.patch('$_base/credit/$id', data: data);
-      final resData = response.data;
-      if (resData is Map<String, dynamic> && resData.containsKey('data')) {
-        return Credit.fromJson(resData['data'] as Map<String, dynamic>);
-      }
-      return Credit.fromJson(resData as Map<String, dynamic>);
-    } on DioException catch (e) {
-      throw _handleError(e);
-    }
-  }
-
-  Future<List<CollectionException>> getExceptions({String? retailerId}) async {
+  Future<List<CollectionException>> getExceptions({String? retailerId, String? status}) async {
     try {
       final queryParameters = <String, dynamic>{};
       if (retailerId != null) queryParameters['retailer_id'] = retailerId;
+      if (status != null) queryParameters['status'] = status;
       final response = await _client.get('$_base/exceptions', queryParameters: queryParameters);
       final data = response.data;
       final list = (data is Map && data['data'] is List) ? data['data'] as List : data as List;
