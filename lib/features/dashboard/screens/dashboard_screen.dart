@@ -149,13 +149,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           title: 'Planning & Delivery',
                           itemCount: 3,
                           icon: Icons.route_rounded,
-                          isStub: true,
+                          isPlanning: true,
                         ),
                         _buildModuleCard(
                           title: 'Collections',
                           itemCount: 3,
                           icon: Icons.payments_rounded,
                           isStub: true,
+                        ),
+                        _buildModuleCard(
+                          title: 'Recommendations',
+                          itemCount: 2,
+                          icon: Icons.lightbulb_rounded,
+                          isRecommendations: true,
                         ),
                       ],
                     ),
@@ -303,10 +309,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     bool isSelected = false,
     bool isFullWidth = false,
     bool isStub = false,
+    bool isRecommendations = false,
+    bool isPlanning = false,
   }) {
     return GestureDetector(
       onTap: () {
-        context.push('/module-hub?title=$title&isStub=$isStub');
+        if (isRecommendations) {
+          context.push('/recommendations');
+        } else if (isPlanning) {
+          context.push('/planning');
+        } else {
+          final encodedTitle = Uri.encodeQueryComponent(title);
+          context.push('/module-hub?title=$encodedTitle&isStub=$isStub');
+        }
       },
       child: Container(
         width: isFullWidth ? double.infinity : null,

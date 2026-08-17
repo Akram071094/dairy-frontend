@@ -206,3 +206,73 @@ Widget scDialogActions({
     ],
   );
 }
+
+/// Dialog that owns its [TextEditingController] so it is only disposed when the
+/// route finishes its exit animation (prevents "used after being disposed").
+class ReasonPromptDialog extends StatefulWidget {
+  final String title;
+  final String label;
+  final String? message;
+  final String submitLabel;
+
+  const ReasonPromptDialog({
+    super.key,
+    required this.title,
+    required this.label,
+    this.message,
+    this.submitLabel = 'Submit',
+  });
+
+  @override
+  State<ReasonPromptDialog> createState() => _ReasonPromptDialogState();
+}
+
+class _ReasonPromptDialogState extends State<ReasonPromptDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: scSurface,
+      title: Text(widget.title, style: const TextStyle(color: Colors.white)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.message != null) ...[
+            Text(widget.message!, style: const TextStyle(color: scSubtext)),
+            const SizedBox(height: 12),
+          ],
+          TextField(
+            controller: _controller,
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              labelText: widget.label,
+              labelStyle: const TextStyle(color: scSubtext),
+              filled: true,
+              fillColor: scField,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel', style: TextStyle(color: scSubtext)),
+        ),
+        ElevatedButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          style: ElevatedButton.styleFrom(backgroundColor: scGreen),
+          child: Text(widget.submitLabel, style: const TextStyle(color: Color(0xFF0F1513))),
+        ),
+      ],
+    );
+  }
+}

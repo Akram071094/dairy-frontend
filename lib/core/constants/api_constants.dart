@@ -1,5 +1,6 @@
 class ApiConstants {
   static const String baseUrl = 'https://dairy-backend-970c.onrender.com';
+  static const String dairyAiBaseUrl = 'https://dairy-intelligence.onrender.com';
   static const String apiPrefix = '/api/v1';
 
   // Auth
@@ -55,4 +56,19 @@ class ApiConstants {
   static String resolvePermissions(String roleId) => '$resolve/permissions/$roleId';
   static const String resolveAuthorization = '$resolve/authorization';
   static const String resolveAuthorizationBatch = '$resolve/authorization/batch';
+
+  // Planning (BC-160)
+  static const String planning = '$apiPrefix/planning';
+  static const String planningGenerate = '$planning/generate';
+  static String planningById(String id) => '$planning/$id';
+  static String planningReview(String id) => '$planning/$id/review';
+  static String planningApprove(String id) => '$planning/$id/approve';
+  static String planningRegenerate(String id) => '$planning/$id/regenerate';
+  static String planningCancel(String id) => '$planning/$id/cancel';
+  static String planningManifest(String id) => '$planning/$id/manifest';
+  static String planningSummary(String id) => '$planning/$id/summary';
+  static String planningExceptions(String id) => '$planning/$id/exceptions';
+  static String manifestsItems(String manifestId, String itemId) =>
+      '$apiPrefix/manifests/$manifestId/items/$itemId';
+  static String exceptionsResolve(String id) => '$apiPrefix/exceptions/$id/resolve';
 }

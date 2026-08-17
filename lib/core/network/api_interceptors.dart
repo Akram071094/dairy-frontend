@@ -6,6 +6,9 @@ import 'api_exceptions.dart';
 class AuthInterceptor extends Interceptor {
   final FlutterSecureStorage _storage;
 
+  /// Invoked when any request returns 401 (expired/invalid session).
+  static void Function()? onSessionExpired;
+
   AuthInterceptor(this._storage);
 
   @override
@@ -22,6 +25,7 @@ class AuthInterceptor extends Interceptor {
     if (err.response?.statusCode == 401) {
       await _storage.delete(key: AppConstants.accessTokenKey);
       await _storage.delete(key: AppConstants.refreshTokenKey);
+      onSessionExpired?.call();
     }
     handler.next(err);
   }

@@ -4,6 +4,11 @@ import 'package:provider/provider.dart';
 import 'package:dairy_frontend/features/staff_management/providers/staff_provider.dart';
 import 'package:dairy_frontend/features/products/providers/product_provider.dart';
 import 'package:dairy_frontend/features/retailers/providers/retailer_provider.dart';
+import 'package:dairy_frontend/features/daily_supply_planning/providers/daily_supply_planning_provider.dart';
+import 'package:dairy_frontend/features/daily_supply_planning/models/planning_models.dart';
+import 'package:dairy_frontend/features/daily_supply_planning/screens/planning_batch_form_dialog.dart';
+import 'package:dairy_frontend/features/daily_supply_planning/screens/manifest_details_dialog.dart';
+import 'package:dairy_frontend/features/supply_config/screens/widgets/supply_form_helpers.dart';
 
 class ModuleHubScreen extends StatefulWidget {
   final String title;
@@ -28,6 +33,8 @@ class _ModuleHubScreenState extends State<ModuleHubScreen> {
           context.read<ProductProvider>().loadProducts();
         } else if (widget.title == 'Retailers') {
           context.read<RetailerProvider>().loadRetailers();
+        } else if (widget.title == 'Planning & Delivery') {
+          context.read<DailySupplyPlanningProvider>().loadPlanningBatches();
         }
       });
     }
@@ -148,6 +155,8 @@ class _ModuleHubScreenState extends State<ModuleHubScreen> {
                 _buildProductsContent()
               else if (widget.title == 'Retailers' && !widget.isStub)
                 _buildRetailersContent()
+              else if (widget.title == 'Planning & Delivery' && !widget.isStub)
+                _buildPlanningContent()
               else
                 _buildStubContent(widget.title.toUpperCase(), 'ALL ${widget.title.toUpperCase()}'),
             ],
@@ -324,6 +333,185 @@ class _ModuleHubScreenState extends State<ModuleHubScreen> {
     );
   }
 
+  Widget _buildPlanningContent() {
+    final planProv = context.watch<DailySupplyPlanningProvider>();
+    final batches = planProv.planningBatches;
+    final generated = batches.where((b) => b.status == PlanningStatus.generated).length;
+    final approved = batches.where((b) => b.status == PlanningStatus.approved).length;
+    final reviewed = batches.where((b) => b.status == PlanningStatus.reviewed).length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle('PLANNING OVERVIEW'),
+        const SizedBox(height: 16),
+        _buildStatGrid([
+          _StatData('Total', batches.length.toString(), Icons.route_rounded, const Color(0xFF6EDC9E)),
+          _StatData('Generated', generated.toString(), Icons.cloud_done, const Color(0xFF2196F3)),
+          _StatData('Reviewed', reviewed.toString(), Icons.rate_review, const Color(0xFFFFB300)),
+          _StatData('Approved', approved.toString(), Icons.check_circle, const Color(0xFF4CAF50)),
+        ]),
+        const SizedBox(height: 32),
+        _buildSectionTitle('ALL PLANNING BATCHES'),
+        const SizedBox(height: 16),
+        if (planProv.isLoading && batches.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 32),
+            child: Center(
+              child: CircularProgressIndicator(color: Color(0xFF6EDC9E)),
+            ),
+          )
+        else if (planProv.error != null && batches.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: Text(planProv.error!, style: const TextStyle(color: Color(0xFFE57373))),
+            ),
+          )
+        else if (batches.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: Text(
+                'No planning batches yet. Tap "Generate Plan" to create a daily manifest.',
+                style: TextStyle(color: Color(0xFF7A9386)),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          )
+        else
+          ...batches.map((b) => _buildPlanningTile(planProv, b)).toList(),
+      ],
+    );
+  }
+
+  Widget _buildPlanningTile(DailySupplyPlanningProvider provider, PlanningBatch batch) {
+    final canReview = batch.status == PlanningStatus.draft || batch.status == PlanningStatus.generated;
+    final canApproveRegenerate = batch.status == PlanningStatus.reviewed;
+    final canCancel = batch.status == PlanningStatus.draft || batch.status == PlanningStatus.reviewed;
+
+    return _buildListTile(
+      '${batch.planningSession} · ${scDateOnly(batch.planningDate)}',
+      batch.id,
+      batch.status.value.toUpperCase(),
+      Icons.calendar_month_rounded,
+      onTap: () => context.push('/planning/${batch.id}'),
+      trailing: PopupMenuButton<String>(
+        icon: const Icon(Icons.more_vert, color: Color(0xFF7A9386)),
+        color: const Color(0xFF131A17),
+        itemBuilder: (context) => [
+          const PopupMenuItem(value: 'view', child: Text('View Manifest', style: TextStyle(color: Colors.white))),
+          const PopupMenuItem(value: 'modify', child: Text('Modify Items', style: TextStyle(color: Colors.white))),
+          if (canReview)
+            const PopupMenuItem(value: 'review', child: Text('Review', style: TextStyle(color: Colors.white))),
+          if (canApproveRegenerate)
+            const PopupMenuItem(value: 'approve', child: Text('Approve', style: TextStyle(color: Color(0xFF4CAF50)))),
+          if (canApproveRegenerate)
+            const PopupMenuItem(value: 'reject', child: Text('Reject / Send Back', style: TextStyle(color: Color(0xFFFF9800)))),
+          if (canCancel)
+            const PopupMenuItem(value: 'cancel', child: Text('Cancel', style: TextStyle(color: Color(0xFFE57373)))),
+        ],
+        onSelected: (val) => _handlePlanningAction(provider, batch, val),
+      ),
+    );
+  }
+
+  Future<void> _handlePlanningAction(DailySupplyPlanningProvider provider, PlanningBatch batch, String action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    switch (action) {
+      case 'view':
+        _showManifest(batch);
+        break;
+      case 'modify':
+        context.push('/planning/${batch.id}?tab=1');
+        break;
+      case 'review':
+        await _confirmPlanningAction(
+          title: 'Review',
+          message: 'Review planning batch ${batch.id}?',
+          action: () => provider.reviewPlanningBatch(batch.id),
+        );
+        break;
+      case 'approve':
+        await _confirmPlanningAction(
+          title: 'Approve',
+          message: 'Approve planning batch ${batch.id}?',
+          action: () => provider.approvePlanningBatch(batch.id),
+        );
+        break;
+      case 'reject':
+        final reason = await _promptReason('Reject & Send Back', 'Rejection reason');
+        if (reason == null) return;
+        try {
+          await provider.regeneratePlanningBatch(batch.id, notes: reason.trim().isEmpty ? null : reason.trim());
+          messenger.showSnackBar(const SnackBar(content: Text('Sent back for changes')));
+        } catch (e) {
+          messenger.showSnackBar(SnackBar(content: Text('Reject failed: $e')));
+        }
+        break;
+      case 'cancel':
+        final reason = await _promptReason('Cancel Planning', 'Reason');
+        if (reason == null || reason.trim().isEmpty) return;
+        try {
+          await provider.cancelPlanningBatch(batch.id, reason);
+          messenger.showSnackBar(const SnackBar(content: Text('Cancelled')));
+        } catch (e) {
+          messenger.showSnackBar(SnackBar(content: Text('Cancel failed: $e')));
+        }
+        break;
+    }
+  }
+
+  Future<void> _confirmPlanningAction({
+    required String title,
+    required String message,
+    required Future<void> Function() action,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF131A17),
+        title: Text(title, style: const TextStyle(color: Colors.white)),
+        content: Text(message, style: const TextStyle(color: Color(0xFF7A9386))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel', style: TextStyle(color: Color(0xFF7A9386))),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6EDC9E)),
+            child: const Text('Confirm', style: TextStyle(color: Color(0xFF0F1513))),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await action();
+      messenger.showSnackBar(SnackBar(content: Text('$title successful')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$title failed: $e')));
+    }
+  }
+
+  Future<String?> _promptReason(String title, String label) async {
+    final result = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => ReasonPromptDialog(title: title, label: label),
+    );
+    return result;
+  }
+
+  void _showManifest(PlanningBatch batch) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => ManifestDetailsDialog(batchId: batch.id),
+    );
+  }
+
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
@@ -483,6 +671,30 @@ class _ModuleHubScreenState extends State<ModuleHubScreen> {
               ),
             ),
           );
+        },
+      );
+    } else if (widget.title == 'Planning & Delivery') {
+      return FloatingActionButton.extended(
+        backgroundColor: const Color(0xFF6EDC9E),
+        foregroundColor: const Color(0xFF0F1513),
+        icon: const Icon(Icons.add_chart),
+        label: const Text('Generate Plan', style: TextStyle(fontWeight: FontWeight.bold)),
+        onPressed: () async {
+          final provider = context.read<DailySupplyPlanningProvider>();
+          final messenger = ScaffoldMessenger.of(context);
+          await showDialog<void>(
+            context: context,
+            builder: (dialogContext) => PlanningBatchFormDialog(
+              onSubmit: (date, session, notes) async {
+                await provider.generateDailyManifest(
+                  planningDate: date,
+                  planningSession: session,
+                  notes: notes,
+                );
+              },
+            ),
+          );
+          messenger.showSnackBar(const SnackBar(content: Text('Manifest generated')));
         },
       );
     }

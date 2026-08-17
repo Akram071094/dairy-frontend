@@ -23,9 +23,14 @@ import '../../features/retailers/models/retailer_models.dart';
 import '../../features/products/models/product_models.dart';
 import '../../features/staff_management/models/staff_model.dart';
 import '../../features/retailers/screens/retailer_details_screen.dart';
+import '../../features/daily_supply_planning/screens/planning_batch_detail_screen.dart';
+import '../../features/daily_supply_planning/screens/planning_batch_list_screen.dart';
+import '../../features/recommendations/screens/recommendations_screen.dart';
 
 class AppRouter {
   AppRouter._();
+
+  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
   static const String splash = '/';
   static const String welcome = '/welcome';
@@ -46,9 +51,12 @@ class AppRouter {
   static const String productSkuForm = '/product-sku-form';
   static const String products = '/products';
   static const String retailers = '/retailers';
+  static const String recommendations = '/recommendations';
+  static const String planning = '/planning';
 
   static final GoRouter router = GoRouter(
     initialLocation: splash,
+    navigatorKey: navigatorKey,
     routes: [
       GoRoute(path: splash, builder: (_, __) => const SplashScreen()),
       GoRoute(path: welcome, builder: (_, __) => const WelcomeScreen()),
@@ -116,11 +124,27 @@ class AppRouter {
         },
       ),
       GoRoute(
+        path: '/planning/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          final tab = int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
+          return PlanningBatchDetailScreen(batchId: id, initialTab: tab);
+        },
+      ),
+      GoRoute(
         path: '/staff-form',
         builder: (context, state) {
           final staff = state.extra as StaffModel?;
           return StaffFormScreen(staff: staff);
         },
+      ),
+      GoRoute(
+        path: recommendations,
+        builder: (_, __) => const RecommendationsScreen(),
+      ),
+      GoRoute(
+        path: planning,
+        builder: (_, __) => const PlanningBatchListScreen(),
       ),
     ],
     errorBuilder: (_, __) => const Scaffold(

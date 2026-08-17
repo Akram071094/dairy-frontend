@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'core/network/api_client.dart';
-import 'core/theme/app_theme.dart';
+import 'core/network/api_interceptors.dart';
 import 'core/router/app_router.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/services/auth_service.dart';
@@ -16,12 +16,26 @@ import 'features/products/providers/product_provider.dart';
 import 'features/products/services/product_service.dart';
 import 'features/supply_config/providers/supply_config_provider.dart';
 import 'features/supply_config/services/supply_config_service.dart';
+import 'features/daily_supply_planning/providers/daily_supply_planning_provider.dart';
+import 'features/daily_supply_planning/services/planning_service.dart';
+import 'features/recommendations/providers/recommendation_provider.dart';
+import 'features/recommendations/services/recommendation_service.dart';
+import 'core/constants/api_constants.dart';
 import 'core/constants/app_constants.dart';
+import 'core/theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final storage = FlutterSecureStorage();
   final apiClient = ApiClient(storage: storage);
+  final dairyAiClient = ApiClient(storage: storage, baseUrl: ApiConstants.dairyAiBaseUrl);
+
+  AuthInterceptor.onSessionExpired = () {
+    storage.delete(key: AppConstants.accessTokenKey);
+    storage.delete(key: AppConstants.refreshTokenKey);
+    storage.delete(key: AppConstants.currentOrgIdKey);
+    AppRouter.router.go(AppRouter.login);
+  };
 
   runApp(
     MultiProvider(
@@ -56,6 +70,16 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => SupplyConfigProvider(
             supplyConfigService: SupplyConfigService(apiClient: apiClient),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => DailySupplyPlanningProvider(
+            service: PlanningService(apiClient: apiClient),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => RecommendationProvider(
+            service: RecommendationService(apiClient: dairyAiClient),
           ),
         ),
       ],
